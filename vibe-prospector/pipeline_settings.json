@@ -1,8 +1,8 @@
 {
   "api_keys": {
-    "OPENAI_API_KEY": "sk-placeholder",
-    "APOLLO_API_KEY": "apollo-placeholder",
-    "OUTSCRAPER_API_KEY": "outscraper-placeholder",
+    "OPENAI_API_KEY": "",
+    "APOLLO_API_KEY": "",
+    "OUTSCRAPER_API_KEY": "",
     "PAGESPEED_API_KEY": ""
   },
   "scraper": {
