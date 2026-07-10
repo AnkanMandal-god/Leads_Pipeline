@@ -10,7 +10,7 @@ const API_BASE = "";
 type ApiKeys = {
   OPENAI_API_KEY: string;
   APOLLO_API_KEY: string;
-  OUTSCRAPER_API_KEY: string;
+  APIFY_API_TOKEN: string;
   PAGESPEED_API_KEY: string;
 };
 
@@ -36,7 +36,7 @@ const DEFAULT: Settings = {
   api_keys: {
     OPENAI_API_KEY: "",
     APOLLO_API_KEY: "",
-    OUTSCRAPER_API_KEY: "",
+    APIFY_API_TOKEN: "",
     PAGESPEED_API_KEY: "",
   },
   scraper: { query: "gym", location: "New York, NY", limit: 20 },
@@ -173,8 +173,8 @@ export default function Settings() {
         <Field label="Apollo API Key" hint="Used to find contact emails during enrichment.">
           <ApiKeyInput value={settings.api_keys.APOLLO_API_KEY} onChange={(v) => setKey("api_keys", "APOLLO_API_KEY", v)} />
         </Field>
-        <Field label="Outscraper API Key" hint="Used to scrape Google Maps business listings.">
-          <ApiKeyInput value={settings.api_keys.OUTSCRAPER_API_KEY} onChange={(v) => setKey("api_keys", "OUTSCRAPER_API_KEY", v)} />
+        <Field label="Apify API Token" hint="Used to scrape Google Maps business listings via Apify.">
+          <ApiKeyInput value={settings.api_keys.APIFY_API_TOKEN} onChange={(v) => setKey("api_keys", "APIFY_API_TOKEN", v)} />
         </Field>
         <Field label="PageSpeed API Key" hint="Optional — increases Google PageSpeed rate limits.">
           <ApiKeyInput value={settings.api_keys.PAGESPEED_API_KEY} onChange={(v) => setKey("api_keys", "PAGESPEED_API_KEY", v)} />

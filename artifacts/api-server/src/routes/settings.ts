@@ -10,7 +10,7 @@ const DEFAULT_SETTINGS = {
   api_keys: {
     OPENAI_API_KEY: "sk-placeholder",
     APOLLO_API_KEY: "apollo-placeholder",
-    OUTSCRAPER_API_KEY: "outscraper-placeholder",
+    APIFY_API_TOKEN: "",
     PAGESPEED_API_KEY: "",
   },
   scraper: {
@@ -89,7 +89,7 @@ router.get("/settings", (_req: Request, res: Response) => {
       api_keys: {
         OPENAI_API_KEY: maskKey(settings.api_keys.OPENAI_API_KEY),
         APOLLO_API_KEY: maskKey(settings.api_keys.APOLLO_API_KEY),
-        OUTSCRAPER_API_KEY: maskKey(settings.api_keys.OUTSCRAPER_API_KEY),
+        APIFY_API_TOKEN: maskKey(settings.api_keys.APIFY_API_TOKEN),
         PAGESPEED_API_KEY: maskKey(settings.api_keys.PAGESPEED_API_KEY),
       },
     };
@@ -127,7 +127,7 @@ router.patch("/settings", (req: Request, res: Response) => {
       api_keys: {
         OPENAI_API_KEY: maskKey(merged.api_keys.OPENAI_API_KEY),
         APOLLO_API_KEY: maskKey(merged.api_keys.APOLLO_API_KEY),
-        OUTSCRAPER_API_KEY: maskKey(merged.api_keys.OUTSCRAPER_API_KEY),
+        APIFY_API_TOKEN: maskKey(merged.api_keys.APIFY_API_TOKEN),
         PAGESPEED_API_KEY: maskKey(merged.api_keys.PAGESPEED_API_KEY),
       },
     };
