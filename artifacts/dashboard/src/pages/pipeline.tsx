@@ -99,7 +99,6 @@ function useCountdown(lastRunAt: string | null, intervalSeconds: number): number
 }
 
 function fmtSeconds(s: number): string {
-  if (s <= 0) return "now";
   if (s < 60) return `${s}s`;
   const m = Math.floor(s / 60);
   const rem = s % 60;
@@ -109,13 +108,31 @@ function fmtSeconds(s: number): string {
   return rm > 0 ? `${h}h ${rm}m` : `${h}h`;
 }
 
-function NextRunBadge({ lastRunAt, intervalSeconds }: { lastRunAt: string | null; intervalSeconds: number }) {
+function NextRunBadge({
+  lastRunAt,
+  intervalSeconds,
+  enabled,
+}: {
+  lastRunAt: string | null;
+  intervalSeconds: number;
+  enabled: boolean;
+}) {
   const s = useCountdown(lastRunAt, intervalSeconds);
   if (!lastRunAt) return <span className="font-mono text-xs text-muted-foreground">Never run</span>;
+  if (!enabled) {
+    return (
+      <span className="font-mono text-xs text-muted-foreground">
+        Auto-run paused — last ran {new Date(lastRunAt).toLocaleTimeString()}
+      </span>
+    );
+  }
   return (
     <span className="font-mono text-xs text-muted-foreground flex items-center gap-1">
       <Timer className="h-3 w-3" />
-      Next auto-run in <span className="text-foreground font-bold">{fmtSeconds(s)}</span>
+      {s <= 0
+        ? <span className="text-primary font-bold">Due — running on next tick</span>
+        : <>Next auto-run in <span className="text-foreground font-bold">{fmtSeconds(s)}</span></>
+      }
     </span>
   );
 }
@@ -139,7 +156,7 @@ function StageToggle({
     <div className="flex items-center justify-between p-4 border border-border bg-muted/30">
       <div className="space-y-1">
         <div className="font-mono font-bold text-sm uppercase tracking-wider">{stage} Stage</div>
-        <NextRunBadge lastRunAt={lastRunAt} intervalSeconds={intervalSeconds} />
+        <NextRunBadge lastRunAt={lastRunAt} intervalSeconds={intervalSeconds} enabled={enabled} />
       </div>
       <Button
         onClick={() => onToggle(stage.toLowerCase(), !enabled)}
@@ -257,43 +274,62 @@ export default function Pipeline() {
 
   const handleTrigger = async () => {
     setTriggerLoading(true);
-    prevBatchCount.current = batches.length;
     try {
       const res = await fetch(`${API}/api/pipeline/scraper/trigger`, { method: "POST" });
       if (!res.ok) throw new Error();
       setStages((prev) => prev ? { ...prev, trigger_scrape: true } : prev);
       toast({ title: "Scrape triggered", description: "Pipeline will pick it up within 10 seconds." });
 
-      // Poll every 3 s to detect when the scrape starts (trigger_scrape cleared) and finishes (new batch appears)
+      // Poll every 3 s. We go through three phases:
+      //   1. Waiting  — trigger_scrape still true (pipeline hasn't picked it up yet)
+      //   2. Running  — scraper_running is true (Apify is live)
+      //   3. Done     — scraper_running just went false → complete
+      // We exit as soon as scraper_running returns to false after having been true,
+      // OR if trigger_scrape is consumed and scraper_running was never seen true within
+      // 30 s (pipeline picked it up and ran too fast to catch the flag).
       stopPolling();
+      let sawRunning = false;
+      let ticksSinceConsumed = 0;
+
       pollRef.current = setInterval(async () => {
         const statusData = await fetchStatus() as { stages?: PipelineStages; runtime?: Runtime } | undefined;
         const currentBatches = await fetchBatches();
 
         const scraperRunning = statusData?.runtime?.scraper_running ?? false;
         const triggerConsumed = !(statusData?.stages?.trigger_scrape ?? true);
-        const batchAppeared = currentBatches.length > prevBatchCount.current;
 
         if (scraperRunning) {
-          // Apify actor is in progress
-          return;
+          sawRunning = true;
+          return; // still going — keep waiting
         }
-        if (triggerConsumed && batchAppeared) {
+
+        if (sawRunning) {
+          // scraper_running just dropped to false — run is done
           stopPolling();
           setTriggerLoading(false);
-          toast({ title: "Scrape complete", description: `${currentBatches[0]?.lead_count ?? 0} leads ingested.` });
-        } else if (triggerConsumed && !batchAppeared) {
-          // Trigger was consumed but no new batch yet — give it a bit more time
+          toast({ title: "Scrape complete", description: `${currentBatches[0]?.lead_count ?? 0} new leads ingested.` });
+          return;
+        }
+
+        if (triggerConsumed) {
+          // Trigger was consumed but we never saw scraper_running=true.
+          // Give it up to 10 more ticks (30 s) in case the run was very fast.
+          ticksSinceConsumed++;
+          if (ticksSinceConsumed >= 10) {
+            stopPolling();
+            setTriggerLoading(false);
+            toast({ title: "Scrape complete", description: `${currentBatches[0]?.lead_count ?? 0} new leads ingested.` });
+          }
         }
       }, 3000);
 
-      // Safety timeout — stop polling after 5 minutes regardless
+      // Hard safety timeout — 6 minutes
       setTimeout(() => {
         if (pollRef.current) {
           stopPolling();
           setTriggerLoading(false);
         }
-      }, 5 * 60 * 1000);
+      }, 6 * 60 * 1000);
 
     } catch {
       toast({ title: "Error", description: "Failed to trigger scrape.", variant: "destructive" });
