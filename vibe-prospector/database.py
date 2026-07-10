@@ -153,11 +153,10 @@ async def get_scrape_batches() -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 async def insert_raw_leads(leads_list: list[dict[str, Any]], batch_id: int | None = None) -> int:
-    """Insert scraped leads.  On conflict (same business+phone already exists),
-    update the batch association so the lead appears in this batch's count.
-    Returns the total number of leads processed (new + refreshed)."""
+    """Insert scraped leads, skipping any that already exist (same business+phone).
+    Returns the count of truly new leads inserted."""
     pool = await get_pool()
-    touched = 0
+    inserted = 0
     async with pool.acquire() as conn:
         for lead in leads_list:
             result = await conn.execute(
@@ -168,10 +167,7 @@ async def insert_raw_leads(leads_list: list[dict[str, Any]], batch_id: int | Non
                     rating, review_count
                 )
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-                ON CONFLICT (business_name, COALESCE(phone, ''))
-                DO UPDATE SET
-                    scrape_batch_id = EXCLUDED.scrape_batch_id,
-                    updated_at      = NOW()
+                ON CONFLICT (business_name, COALESCE(phone, '')) DO NOTHING
                 """,
                 lead.get("business_name", ""),
                 lead.get("website_url"),
@@ -185,11 +181,10 @@ async def insert_raw_leads(leads_list: list[dict[str, Any]], batch_id: int | Non
                 lead.get("rating"),
                 lead.get("review_count"),
             )
-            # INSERT 0 1 = new row; INSERT 1 0 / UPDATE = existing row refreshed
-            if result in ("INSERT 0 1", "INSERT 1 0") or result.startswith("UPDATE"):
-                touched += 1
-    logger.info(f"Processed {touched} leads ({len(leads_list)} from Apify).")
-    return touched
+            if result == "INSERT 0 1":
+                inserted += 1
+    logger.info(f"Inserted {inserted} new raw leads (duplicates skipped).")
+    return inserted
 
 
 async def get_leads_by_status(status: str) -> list[dict[str, Any]]:
