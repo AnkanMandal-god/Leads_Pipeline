@@ -9,6 +9,8 @@ import Leads from "@/pages/leads";
 import LeadDetail from "@/pages/lead-detail";
 import Export from "@/pages/export";
 import SettingsPage from "@/pages/settings";
+import Pipeline from "@/pages/pipeline";
+import Outreach from "@/pages/outreach";
 
 const queryClient = new QueryClient();
 
@@ -17,8 +19,10 @@ function Router() {
     <Layout>
       <Switch>
         <Route path="/" component={Dashboard} />
+        <Route path="/pipeline" component={Pipeline} />
         <Route path="/leads" component={Leads} />
         <Route path="/leads/:id" component={LeadDetail} />
+        <Route path="/outreach" component={Outreach} />
         <Route path="/export" component={Export} />
         <Route path="/settings" component={SettingsPage} />
         <Route component={NotFound} />

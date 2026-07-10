@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 
 from loguru import logger
 
-from config import settings, reload_settings
+from config import settings, reload_settings, clear_trigger_scrape
 from database import close_pool, get_leads_by_status, init_db, update_lead_data
 from modules.auditor import audit_website
 from modules.enricher import enrich_lead
@@ -118,6 +118,7 @@ async def run_initial_scrape() -> None:
         await fetch_and_parse_maps(
             query=fresh.SCRAPER_QUERY,
             location=fresh.SCRAPER_LOCATION,
+            limit=fresh.SCRAPER_LIMIT,
         )
     else:
         logger.info(f"Found {count} existing leads — skipping seed scrape.")
@@ -142,9 +143,32 @@ async def main() -> None:
             semaphore = asyncio.Semaphore(fresh.MAX_AUDIT_CONCURRENCY)
             poll_interval = fresh.POLL_INTERVAL_SECONDS
 
-            logger.info("--- Pipeline loop tick ---")
-            await process_audits(semaphore)
-            await process_enrichments()
+            logger.info(
+                f"--- Pipeline tick | scraper={'ON' if fresh.SCRAPER_ENABLED else 'OFF'} "
+                f"| auditor={'ON' if fresh.AUDITOR_ENABLED else 'OFF'} "
+                f"| enricher={'ON' if fresh.ENRICHER_ENABLED else 'OFF'} ---"
+            )
+
+            # Triggered on-demand scrape (set via dashboard)
+            if fresh.TRIGGER_SCRAPE and fresh.SCRAPER_ENABLED:
+                logger.info("Triggered scrape detected — running now.")
+                clear_trigger_scrape()
+                await fetch_and_parse_maps(
+                    query=fresh.SCRAPER_QUERY,
+                    location=fresh.SCRAPER_LOCATION,
+                    limit=fresh.SCRAPER_LIMIT,
+                )
+
+            if fresh.AUDITOR_ENABLED:
+                await process_audits(semaphore)
+            else:
+                logger.info("Auditor: disabled — skipping.")
+
+            if fresh.ENRICHER_ENABLED:
+                await process_enrichments()
+            else:
+                logger.info("Enricher: disabled — skipping.")
+
             logger.info(f"Loop complete. Sleeping {poll_interval}s...")
             await asyncio.sleep(poll_interval)
     except asyncio.CancelledError:

@@ -11,9 +11,22 @@ export interface Lead {
   business_name: string;
   /** @nullable */
   website_url?: string | null;
+  has_website: boolean;
   /** @nullable */
   phone?: string | null;
   pipeline_status: string;
+  /** @nullable */
+  scrape_batch_id?: number | null;
+  /** @nullable */
+  place_id?: string | null;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  business_category?: string | null;
+  /** @nullable */
+  rating?: number | null;
+  /** @nullable */
+  review_count?: number | null;
   /** @nullable */
   desktop_speed_score?: number | null;
   /** @nullable */
@@ -24,6 +37,13 @@ export interface Lead {
   contact_email?: string | null;
   /** @nullable */
   contact_name?: string | null;
+  /** @nullable */
+  outreach_mode?: string | null;
+  outreach_status: string;
+  /** @nullable */
+  outreach_notes?: string | null;
+  /** @nullable */
+  notes?: string | null;
   created_at: string;
   updated_at: string;
 }

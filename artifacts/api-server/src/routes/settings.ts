@@ -24,9 +24,18 @@ const DEFAULT_SETTINGS = {
     openai_model: "gpt-4o-mini",
     openai_max_tokens: 300,
   },
+  enricher: {
+    target_titles: ["Owner", "Founder", "CEO", "Director"],
+  },
   pipeline: {
     poll_interval_seconds: 60,
     max_audit_concurrency: 5,
+  },
+  stages: {
+    scraper_enabled: true,
+    auditor_enabled: true,
+    enricher_enabled: true,
+    trigger_scrape: false,
   },
 };
 
@@ -62,7 +71,7 @@ function deepMerge(target: Record<string, unknown>, source: Record<string, unkno
     ) {
       result[key] = deepMerge(
         target[key] as Record<string, unknown>,
-        source[key] as Record<string, unknown>
+        source[key] as Record<string, unknown>,
       );
     } else {
       result[key] = source[key];
@@ -101,7 +110,6 @@ router.patch("/settings", (req: Request, res: Response) => {
       for (const k of Object.keys(updates.api_keys) as Array<keyof typeof updates.api_keys>) {
         const incoming = updates.api_keys[k] || "";
         if (incoming.includes("•")) {
-          // Keep the existing key
           updates.api_keys[k] = current.api_keys[k];
         }
       }
@@ -109,12 +117,11 @@ router.patch("/settings", (req: Request, res: Response) => {
 
     const merged = deepMerge(
       current as unknown as Record<string, unknown>,
-      updates as unknown as Record<string, unknown>
+      updates as unknown as Record<string, unknown>,
     ) as Settings;
 
     writeSettings(merged);
 
-    // Return masked version
     const masked = {
       ...merged,
       api_keys: {

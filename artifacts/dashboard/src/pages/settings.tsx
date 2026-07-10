@@ -14,28 +14,21 @@ type ApiKeys = {
   PAGESPEED_API_KEY: string;
 };
 
-type ScraperSettings = {
-  query: string;
-  location: string;
-  limit: number;
-};
-
+type ScraperSettings = { query: string; location: string; limit: number };
 type AuditorSettings = {
   mobile_pass_threshold: number;
   mobile_discard_threshold: number;
   openai_model: string;
   openai_max_tokens: number;
 };
-
-type PipelineSettings = {
-  poll_interval_seconds: number;
-  max_audit_concurrency: number;
-};
+type EnricherSettings = { target_titles: string[] };
+type PipelineSettings = { poll_interval_seconds: number; max_audit_concurrency: number };
 
 type Settings = {
   api_keys: ApiKeys;
   scraper: ScraperSettings;
   auditor: AuditorSettings;
+  enricher: EnricherSettings;
   pipeline: PipelineSettings;
 };
 
@@ -53,6 +46,7 @@ const DEFAULT: Settings = {
     openai_model: "gpt-4o-mini",
     openai_max_tokens: 300,
   },
+  enricher: { target_titles: ["Owner", "Founder", "CEO", "Director"] },
   pipeline: { poll_interval_seconds: 60, max_audit_concurrency: 5 },
 };
 
@@ -77,13 +71,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-function ApiKeyInput({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-}) {
+function ApiKeyInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [show, setShow] = useState(false);
   const masked = value.includes("•");
   return (
@@ -120,7 +108,7 @@ export default function Settings() {
       const res = await fetch(`${API_BASE}/api/settings`);
       if (!res.ok) throw new Error("Failed");
       const data = await res.json() as { settings: Settings };
-      setSettings(data.settings);
+      setSettings({ ...DEFAULT, ...data.settings });
     } catch {
       toast({ title: "Error", description: "Could not load settings.", variant: "destructive" });
     } finally {
@@ -147,8 +135,8 @@ export default function Settings() {
       });
       if (!res.ok) throw new Error("Failed");
       const data = await res.json() as { settings: Settings };
-      setSettings(data.settings);
-      toast({ title: "Settings saved", description: "Pipeline will pick up changes on next loop tick." });
+      setSettings({ ...DEFAULT, ...data.settings });
+      toast({ title: "Settings saved", description: "Pipeline picks up changes on next loop tick." });
     } catch {
       toast({ title: "Error", description: "Failed to save settings.", variant: "destructive" });
     } finally {
@@ -170,161 +158,91 @@ export default function Settings() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight font-mono uppercase">Settings</h1>
           <p className="text-muted-foreground mt-1 font-mono text-sm">
-            Configure API keys and pipeline parameters. Changes take effect on the next loop tick.
+            Configure API keys and pipeline parameters. For per-stage controls, use the Pipeline page.
           </p>
         </div>
-        <button
-          onClick={fetchSettings}
-          className="text-muted-foreground hover:text-foreground transition-colors"
-          title="Reload"
-        >
+        <button onClick={fetchSettings} className="text-muted-foreground hover:text-foreground transition-colors" title="Reload">
           <RefreshCw className="h-4 w-4" />
         </button>
       </div>
 
       <Section title="API Keys">
         <Field label="OpenAI API Key" hint="Used for AI UX critique generation.">
-          <ApiKeyInput
-            value={settings.api_keys.OPENAI_API_KEY}
-            onChange={(v) => setKey("api_keys", "OPENAI_API_KEY", v)}
-          />
+          <ApiKeyInput value={settings.api_keys.OPENAI_API_KEY} onChange={(v) => setKey("api_keys", "OPENAI_API_KEY", v)} />
         </Field>
         <Field label="Apollo API Key" hint="Used to find contact emails during enrichment.">
-          <ApiKeyInput
-            value={settings.api_keys.APOLLO_API_KEY}
-            onChange={(v) => setKey("api_keys", "APOLLO_API_KEY", v)}
-          />
+          <ApiKeyInput value={settings.api_keys.APOLLO_API_KEY} onChange={(v) => setKey("api_keys", "APOLLO_API_KEY", v)} />
         </Field>
         <Field label="Outscraper API Key" hint="Used to scrape Google Maps business listings.">
-          <ApiKeyInput
-            value={settings.api_keys.OUTSCRAPER_API_KEY}
-            onChange={(v) => setKey("api_keys", "OUTSCRAPER_API_KEY", v)}
-          />
+          <ApiKeyInput value={settings.api_keys.OUTSCRAPER_API_KEY} onChange={(v) => setKey("api_keys", "OUTSCRAPER_API_KEY", v)} />
         </Field>
         <Field label="PageSpeed API Key" hint="Optional — increases Google PageSpeed rate limits.">
-          <ApiKeyInput
-            value={settings.api_keys.PAGESPEED_API_KEY}
-            onChange={(v) => setKey("api_keys", "PAGESPEED_API_KEY", v)}
-          />
+          <ApiKeyInput value={settings.api_keys.PAGESPEED_API_KEY} onChange={(v) => setKey("api_keys", "PAGESPEED_API_KEY", v)} />
         </Field>
       </Section>
 
       <Section title="Scraper Settings">
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Search Query" hint="What business type to search for.">
-            <Input
-              value={settings.scraper.query}
-              onChange={(e) => setKey("scraper", "query", e.target.value)}
-              className="rounded-none font-mono text-sm"
-              placeholder="e.g. gym, dentist, plumber"
-            />
+          <Field label="Search Query" hint="Business type to search for.">
+            <Input value={settings.scraper.query} onChange={(e) => setKey("scraper", "query", e.target.value)} className="rounded-none font-mono text-sm" placeholder="e.g. gym, dentist" />
           </Field>
           <Field label="Location" hint="City, state or region to scrape.">
-            <Input
-              value={settings.scraper.location}
-              onChange={(e) => setKey("scraper", "location", e.target.value)}
-              className="rounded-none font-mono text-sm"
-              placeholder="e.g. New York, NY"
-            />
+            <Input value={settings.scraper.location} onChange={(e) => setKey("scraper", "location", e.target.value)} className="rounded-none font-mono text-sm" placeholder="e.g. New York, NY" />
           </Field>
         </div>
         <Field label="Results per scrape" hint="Max businesses to pull per Maps session.">
-          <Input
-            type="number"
-            min={1}
-            max={500}
-            value={settings.scraper.limit}
-            onChange={(e) => setKey("scraper", "limit", parseInt(e.target.value) || 20)}
-            className="rounded-none font-mono text-sm w-32"
-          />
+          <Input type="number" min={1} max={500} value={settings.scraper.limit} onChange={(e) => setKey("scraper", "limit", parseInt(e.target.value) || 20)} className="rounded-none font-mono text-sm w-32" />
         </Field>
       </Section>
 
       <Section title="Auditor / Speed Thresholds">
-        <p className="text-xs font-mono text-muted-foreground -mt-2">
-          A lead's <strong>mobile score</strong> routes it through the pipeline.
-          Score &lt; Pass threshold → <span className="text-blue-600">Audit Passed</span>.
-          Score ≥ Discard threshold → <span className="text-red-600">Discarded</span>.
-          Between the two → <span className="text-yellow-600">Discarded</span>.
-        </p>
         <div className="grid grid-cols-2 gap-4">
           <Field label="Pass Threshold (< this passes)" hint="Default: 50">
-            <Input
-              type="number"
-              min={0}
-              max={100}
-              value={settings.auditor.mobile_pass_threshold}
-              onChange={(e) => setKey("auditor", "mobile_pass_threshold", parseInt(e.target.value) || 50)}
-              className="rounded-none font-mono text-sm"
-            />
+            <Input type="number" min={0} max={100} value={settings.auditor.mobile_pass_threshold} onChange={(e) => setKey("auditor", "mobile_pass_threshold", parseInt(e.target.value) || 50)} className="rounded-none font-mono text-sm" />
           </Field>
           <Field label="Discard Threshold (≥ this discards)" hint="Default: 60">
-            <Input
-              type="number"
-              min={0}
-              max={100}
-              value={settings.auditor.mobile_discard_threshold}
-              onChange={(e) => setKey("auditor", "mobile_discard_threshold", parseInt(e.target.value) || 60)}
-              className="rounded-none font-mono text-sm"
-            />
+            <Input type="number" min={0} max={100} value={settings.auditor.mobile_discard_threshold} onChange={(e) => setKey("auditor", "mobile_discard_threshold", parseInt(e.target.value) || 60)} className="rounded-none font-mono text-sm" />
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-4">
-          <Field label="OpenAI Model" hint="Model used for AI UX critique.">
-            <Input
-              value={settings.auditor.openai_model}
-              onChange={(e) => setKey("auditor", "openai_model", e.target.value)}
-              className="rounded-none font-mono text-sm"
-              placeholder="gpt-4o-mini"
-            />
+          <Field label="OpenAI Model">
+            <Input value={settings.auditor.openai_model} onChange={(e) => setKey("auditor", "openai_model", e.target.value)} className="rounded-none font-mono text-sm" placeholder="gpt-4o-mini" />
           </Field>
-          <Field label="Max Tokens" hint="Max tokens per critique response.">
-            <Input
-              type="number"
-              min={50}
-              max={2000}
-              value={settings.auditor.openai_max_tokens}
-              onChange={(e) => setKey("auditor", "openai_max_tokens", parseInt(e.target.value) || 300)}
-              className="rounded-none font-mono text-sm"
-            />
+          <Field label="Max Tokens">
+            <Input type="number" min={50} max={2000} value={settings.auditor.openai_max_tokens} onChange={(e) => setKey("auditor", "openai_max_tokens", parseInt(e.target.value) || 300)} className="rounded-none font-mono text-sm" />
           </Field>
         </div>
+      </Section>
+
+      <Section title="Enricher — Apollo Target Titles">
+        <Field label="Target Titles (one per line)" hint="Apollo searches for contacts with these titles in order. First match wins.">
+          <textarea
+            className="w-full rounded-none font-mono text-sm border border-input bg-background px-3 py-2 min-h-[100px] focus:outline-none focus:ring-1 focus:ring-primary resize-y"
+            value={(settings.enricher?.target_titles || []).join("\n")}
+            onChange={(e) =>
+              setKey("enricher", "target_titles", e.target.value.split("\n").map((s) => s.trim()).filter(Boolean))
+            }
+            placeholder={"Owner\nFounder\nCEO\nDirector"}
+          />
+        </Field>
       </Section>
 
       <Section title="Pipeline Loop">
         <div className="grid grid-cols-2 gap-4">
           <Field label="Poll Interval (seconds)" hint="How often the pipeline runs. Default: 60.">
-            <Input
-              type="number"
-              min={10}
-              max={86400}
-              value={settings.pipeline.poll_interval_seconds}
-              onChange={(e) => setKey("pipeline", "poll_interval_seconds", parseInt(e.target.value) || 60)}
-              className="rounded-none font-mono text-sm"
-            />
+            <Input type="number" min={10} max={86400} value={settings.pipeline.poll_interval_seconds} onChange={(e) => setKey("pipeline", "poll_interval_seconds", parseInt(e.target.value) || 60)} className="rounded-none font-mono text-sm" />
           </Field>
           <Field label="Max Audit Concurrency" hint="Parallel audits per loop tick. Default: 5.">
-            <Input
-              type="number"
-              min={1}
-              max={20}
-              value={settings.pipeline.max_audit_concurrency}
-              onChange={(e) => setKey("pipeline", "max_audit_concurrency", parseInt(e.target.value) || 5)}
-              className="rounded-none font-mono text-sm"
-            />
+            <Input type="number" min={1} max={20} value={settings.pipeline.max_audit_concurrency} onChange={(e) => setKey("pipeline", "max_audit_concurrency", parseInt(e.target.value) || 5)} className="rounded-none font-mono text-sm" />
           </Field>
         </div>
       </Section>
 
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-background border-t border-border flex justify-between items-center z-10 lg:pl-[256px]">
         <p className="text-xs font-mono text-muted-foreground hidden md:block">
-          Settings are saved to <code className="bg-muted px-1">vibe-prospector/pipeline_settings.json</code> and picked up on the next loop tick.
+          Saved to <code className="bg-muted px-1">vibe-prospector/pipeline_settings.json</code> — picked up on next tick.
         </p>
-        <Button
-          onClick={handleSave}
-          disabled={saving}
-          className="rounded-none font-mono uppercase tracking-wider font-bold w-full md:w-auto"
-        >
+        <Button onClick={handleSave} disabled={saving} className="rounded-none font-mono uppercase tracking-wider font-bold w-full md:w-auto">
           {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
           Save Settings
         </Button>

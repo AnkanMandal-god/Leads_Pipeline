@@ -16,8 +16,17 @@
     "openai_model": "gpt-4o-mini",
     "openai_max_tokens": 300
   },
+  "enricher": {
+    "target_titles": ["Owner", "Founder", "CEO", "Director"]
+  },
   "pipeline": {
     "poll_interval_seconds": 60,
     "max_audit_concurrency": 5
+  },
+  "stages": {
+    "scraper_enabled": true,
+    "auditor_enabled": true,
+    "enricher_enabled": true,
+    "trigger_scrape": false
   }
 }

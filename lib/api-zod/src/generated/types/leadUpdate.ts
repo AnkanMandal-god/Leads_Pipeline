@@ -14,6 +14,10 @@ export interface LeadUpdate {
   phone?: string | null;
   pipeline_status?: string;
   /** @nullable */
+  business_category?: string | null;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
   desktop_speed_score?: number | null;
   /** @nullable */
   mobile_speed_score?: number | null;
@@ -23,4 +27,11 @@ export interface LeadUpdate {
   contact_email?: string | null;
   /** @nullable */
   contact_name?: string | null;
+  /** @nullable */
+  outreach_mode?: string | null;
+  outreach_status?: string;
+  /** @nullable */
+  outreach_notes?: string | null;
+  /** @nullable */
+  notes?: string | null;
 }

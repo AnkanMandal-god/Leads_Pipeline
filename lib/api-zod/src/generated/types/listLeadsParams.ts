@@ -13,4 +13,7 @@ status?: string;
 search?: string;
 has_website?: ListLeadsHasWebsite;
 has_contact?: ListLeadsHasContact;
+batch_id?: number;
+business_category?: string;
+outreach_status?: string;
 };

@@ -3,8 +3,6 @@ from loguru import logger
 from typing import Any
 from config import settings
 
-TARGET_TITLES = ["Owner", "Founder", "CEO", "Director"]
-
 
 async def enrich_lead(domain: str) -> dict[str, str | None]:
     """Query Apollo.io to find a decision-maker email for the given domain."""
@@ -14,7 +12,9 @@ async def enrich_lead(domain: str) -> dict[str, str | None]:
         logger.warning(f"APOLLO_API_KEY not set — skipping enrichment for '{domain}'.")
         return {"contact_name": None, "contact_email": None}
 
-    for title in TARGET_TITLES:
+    target_titles: list[str] = settings.ENRICHER_TARGET_TITLES or ["Owner", "Founder", "CEO", "Director"]
+
+    for title in target_titles:
         try:
             async with httpx.AsyncClient(timeout=20) as client:
                 resp = await client.post(

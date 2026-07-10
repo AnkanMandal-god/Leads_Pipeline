@@ -20,6 +20,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BatchDetail,
+  BatchList,
   DeleteResult,
   ExportLeadsParams,
   HealthStatus,
@@ -27,7 +29,12 @@ import type {
   LeadList,
   LeadUpdate,
   LeadsStats,
-  ListLeadsParams
+  ListLeadsParams,
+  PipelineStages,
+  PipelineStatus,
+  SettingsResponse,
+  SettingsUpdate,
+  TriggerResult
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -597,5 +604,597 @@ export const useDeleteLead = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteLeadMutationOptions(options));
+    }
+
+export const getListBatchesUrl = () => {
+
+
+
+
+  return `/api/batches`
+}
+
+/**
+ * @summary List all scrape batches newest first
+ */
+export const listBatches = async ( options?: RequestInit): Promise<BatchList> => {
+
+  return customFetch<BatchList>(getListBatchesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListBatchesQueryKey = () => {
+    return [
+    `/api/batches`
+    ] as const;
+    }
+
+
+export const getListBatchesQueryOptions = <TData = Awaited<ReturnType<typeof listBatches>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBatches>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListBatchesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBatches>>> = ({ signal }) => listBatches({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBatches>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListBatchesQueryResult = NonNullable<Awaited<ReturnType<typeof listBatches>>>
+export type ListBatchesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all scrape batches newest first
+ */
+
+export function useListBatches<TData = Awaited<ReturnType<typeof listBatches>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBatches>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListBatchesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetBatchUrl = (id: number,) => {
+
+
+
+
+  return `/api/batches/${id}`
+}
+
+/**
+ * @summary Get a single scrape batch
+ */
+export const getBatch = async (id: number, options?: RequestInit): Promise<BatchDetail> => {
+
+  return customFetch<BatchDetail>(getGetBatchUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBatchQueryKey = (id: number,) => {
+    return [
+    `/api/batches/${id}`
+    ] as const;
+    }
+
+
+export const getGetBatchQueryOptions = <TData = Awaited<ReturnType<typeof getBatch>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getBatch>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBatchQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBatch>>> = ({ signal }) => getBatch(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBatch>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetBatchQueryResult = NonNullable<Awaited<ReturnType<typeof getBatch>>>
+export type GetBatchQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get a single scrape batch
+ */
+
+export function useGetBatch<TData = Awaited<ReturnType<typeof getBatch>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getBatch>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetBatchQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPipelineStatusUrl = () => {
+
+
+
+
+  return `/api/pipeline/status`
+}
+
+/**
+ * @summary Get current per-stage enable states
+ */
+export const getPipelineStatus = async ( options?: RequestInit): Promise<PipelineStatus> => {
+
+  return customFetch<PipelineStatus>(getGetPipelineStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPipelineStatusQueryKey = () => {
+    return [
+    `/api/pipeline/status`
+    ] as const;
+    }
+
+
+export const getGetPipelineStatusQueryOptions = <TData = Awaited<ReturnType<typeof getPipelineStatus>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPipelineStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPipelineStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPipelineStatus>>> = ({ signal }) => getPipelineStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPipelineStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPipelineStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getPipelineStatus>>>
+export type GetPipelineStatusQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get current per-stage enable states
+ */
+
+export function useGetPipelineStatus<TData = Awaited<ReturnType<typeof getPipelineStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPipelineStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPipelineStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getEnablePipelineStageUrl = (stage: 'scraper' | 'auditor' | 'enricher',) => {
+
+
+
+
+  return `/api/pipeline/${stage}/enable`
+}
+
+/**
+ * @summary Enable a pipeline stage
+ */
+export const enablePipelineStage = async (stage: 'scraper' | 'auditor' | 'enricher', options?: RequestInit): Promise<PipelineStages> => {
+
+  return customFetch<PipelineStages>(getEnablePipelineStageUrl(stage),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getEnablePipelineStageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enablePipelineStage>>, TError,{stage: 'scraper' | 'auditor' | 'enricher'}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof enablePipelineStage>>, TError,{stage: 'scraper' | 'auditor' | 'enricher'}, TContext> => {
+
+const mutationKey = ['enablePipelineStage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof enablePipelineStage>>, {stage: 'scraper' | 'auditor' | 'enricher'}> = (props) => {
+          const {stage} = props ?? {};
+
+          return  enablePipelineStage(stage,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EnablePipelineStageMutationResult = NonNullable<Awaited<ReturnType<typeof enablePipelineStage>>>
+
+    export type EnablePipelineStageMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Enable a pipeline stage
+ */
+export const useEnablePipelineStage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enablePipelineStage>>, TError,{stage: 'scraper' | 'auditor' | 'enricher'}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof enablePipelineStage>>,
+        TError,
+        {stage: 'scraper' | 'auditor' | 'enricher'},
+        TContext
+      > => {
+      return useMutation(getEnablePipelineStageMutationOptions(options));
+    }
+
+export const getDisablePipelineStageUrl = (stage: 'scraper' | 'auditor' | 'enricher',) => {
+
+
+
+
+  return `/api/pipeline/${stage}/disable`
+}
+
+/**
+ * @summary Disable a pipeline stage
+ */
+export const disablePipelineStage = async (stage: 'scraper' | 'auditor' | 'enricher', options?: RequestInit): Promise<PipelineStages> => {
+
+  return customFetch<PipelineStages>(getDisablePipelineStageUrl(stage),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getDisablePipelineStageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disablePipelineStage>>, TError,{stage: 'scraper' | 'auditor' | 'enricher'}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof disablePipelineStage>>, TError,{stage: 'scraper' | 'auditor' | 'enricher'}, TContext> => {
+
+const mutationKey = ['disablePipelineStage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disablePipelineStage>>, {stage: 'scraper' | 'auditor' | 'enricher'}> = (props) => {
+          const {stage} = props ?? {};
+
+          return  disablePipelineStage(stage,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DisablePipelineStageMutationResult = NonNullable<Awaited<ReturnType<typeof disablePipelineStage>>>
+
+    export type DisablePipelineStageMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Disable a pipeline stage
+ */
+export const useDisablePipelineStage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disablePipelineStage>>, TError,{stage: 'scraper' | 'auditor' | 'enricher'}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof disablePipelineStage>>,
+        TError,
+        {stage: 'scraper' | 'auditor' | 'enricher'},
+        TContext
+      > => {
+      return useMutation(getDisablePipelineStageMutationOptions(options));
+    }
+
+export const getTriggerScraperUrl = () => {
+
+
+
+
+  return `/api/pipeline/scraper/trigger`
+}
+
+/**
+ * @summary Queue an on-demand scrape on the next pipeline tick
+ */
+export const triggerScraper = async ( options?: RequestInit): Promise<TriggerResult> => {
+
+  return customFetch<TriggerResult>(getTriggerScraperUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getTriggerScraperMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof triggerScraper>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof triggerScraper>>, TError,void, TContext> => {
+
+const mutationKey = ['triggerScraper'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof triggerScraper>>, void> = () => {
+
+
+          return  triggerScraper(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TriggerScraperMutationResult = NonNullable<Awaited<ReturnType<typeof triggerScraper>>>
+
+    export type TriggerScraperMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Queue an on-demand scrape on the next pipeline tick
+ */
+export const useTriggerScraper = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof triggerScraper>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof triggerScraper>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getTriggerScraperMutationOptions(options));
+    }
+
+export const getGetSettingsUrl = () => {
+
+
+
+
+  return `/api/settings`
+}
+
+/**
+ * @summary Get pipeline settings (API keys masked)
+ */
+export const getSettings = async ( options?: RequestInit): Promise<SettingsResponse> => {
+
+  return customFetch<SettingsResponse>(getGetSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSettingsQueryKey = () => {
+    return [
+    `/api/settings`
+    ] as const;
+    }
+
+
+export const getGetSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getSettings>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSettings>>> = ({ signal }) => getSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getSettings>>>
+export type GetSettingsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get pipeline settings (API keys masked)
+ */
+
+export function useGetSettings<TData = Awaited<ReturnType<typeof getSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateSettingsUrl = () => {
+
+
+
+
+  return `/api/settings`
+}
+
+/**
+ * @summary Deep-merge updates into pipeline_settings.json
+ */
+export const updateSettings = async (settingsUpdate: SettingsUpdate, options?: RequestInit): Promise<SettingsResponse> => {
+
+  return customFetch<SettingsResponse>(getUpdateSettingsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(settingsUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateSettingsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSettings>>, TError,{data: BodyType<SettingsUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSettings>>, TError,{data: BodyType<SettingsUpdate>}, TContext> => {
+
+const mutationKey = ['updateSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSettings>>, {data: BodyType<SettingsUpdate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateSettings>>>
+    export type UpdateSettingsMutationBody = BodyType<SettingsUpdate>
+    export type UpdateSettingsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Deep-merge updates into pipeline_settings.json
+ */
+export const useUpdateSettings = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSettings>>, TError,{data: BodyType<SettingsUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSettings>>,
+        TError,
+        {data: BodyType<SettingsUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateSettingsMutationOptions(options));
     }
 

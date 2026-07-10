@@ -1,18 +1,18 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { 
-  Sidebar, 
-  SidebarContent, 
-  SidebarGroup, 
-  SidebarGroupContent, 
-  SidebarGroupLabel, 
-  SidebarHeader, 
-  SidebarMenu, 
-  SidebarMenuButton, 
-  SidebarMenuItem, 
-  SidebarProvider
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
 } from "@/components/ui/sidebar";
-import { Activity, LayoutDashboard, List, Download, Settings } from "lucide-react";
+import { Activity, LayoutDashboard, List, Download, Settings, Zap, Send } from "lucide-react";
 import { useHealthCheck } from "@workspace/api-client-react";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -31,7 +31,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </SidebarHeader>
           <SidebarContent>
             <SidebarGroup>
-              <SidebarGroupLabel className="font-mono text-xs text-muted-foreground uppercase tracking-wider">Mission Control</SidebarGroupLabel>
+              <SidebarGroupLabel className="font-mono text-xs text-muted-foreground uppercase tracking-wider">
+                Mission Control
+              </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   <SidebarMenuItem>
@@ -43,10 +45,26 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={location.startsWith("/pipeline")}>
+                      <Link href="/pipeline" className="font-mono text-sm">
+                        <Zap className="h-4 w-4 mr-2" />
+                        Pipeline
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={location.startsWith("/leads")}>
                       <Link href="/leads" className="font-mono text-sm">
                         <List className="h-4 w-4 mr-2" />
                         Leads Database
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={location.startsWith("/outreach")}>
+                      <Link href="/outreach" className="font-mono text-sm">
+                        <Send className="h-4 w-4 mr-2" />
+                        Outreach
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -77,9 +95,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </Sidebar>
-        <main className="flex-1 overflow-auto flex flex-col">
-          {children}
-        </main>
+        <main className="flex-1 overflow-auto flex flex-col">{children}</main>
       </div>
     </SidebarProvider>
   );

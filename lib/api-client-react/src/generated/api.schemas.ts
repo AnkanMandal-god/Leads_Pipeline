@@ -14,9 +14,22 @@ export interface Lead {
   business_name: string;
   /** @nullable */
   website_url?: string | null;
+  has_website: boolean;
   /** @nullable */
   phone?: string | null;
   pipeline_status: string;
+  /** @nullable */
+  scrape_batch_id?: number | null;
+  /** @nullable */
+  place_id?: string | null;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  business_category?: string | null;
+  /** @nullable */
+  rating?: number | null;
+  /** @nullable */
+  review_count?: number | null;
   /** @nullable */
   desktop_speed_score?: number | null;
   /** @nullable */
@@ -27,6 +40,13 @@ export interface Lead {
   contact_email?: string | null;
   /** @nullable */
   contact_name?: string | null;
+  /** @nullable */
+  outreach_mode?: string | null;
+  outreach_status: string;
+  /** @nullable */
+  outreach_notes?: string | null;
+  /** @nullable */
+  notes?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -49,6 +69,10 @@ export interface LeadUpdate {
   phone?: string | null;
   pipeline_status?: string;
   /** @nullable */
+  business_category?: string | null;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
   desktop_speed_score?: number | null;
   /** @nullable */
   mobile_speed_score?: number | null;
@@ -58,6 +82,13 @@ export interface LeadUpdate {
   contact_email?: string | null;
   /** @nullable */
   contact_name?: string | null;
+  /** @nullable */
+  outreach_mode?: string | null;
+  outreach_status?: string;
+  /** @nullable */
+  outreach_notes?: string | null;
+  /** @nullable */
+  notes?: string | null;
 }
 
 export type LeadsStatsStats = {[key: string]: number};
@@ -71,6 +102,92 @@ export interface DeleteResult {
   id: number;
 }
 
+export interface Batch {
+  id: number;
+  query: string;
+  location: string;
+  limit_count: number;
+  scraped_at: string;
+  lead_count: number;
+}
+
+export interface BatchList {
+  batches: Batch[];
+  /** @nullable */
+  total: number | null;
+}
+
+export interface BatchDetail {
+  batch: Batch;
+}
+
+export interface PipelineStages {
+  scraper_enabled: boolean;
+  auditor_enabled: boolean;
+  enricher_enabled: boolean;
+  trigger_scrape: boolean;
+}
+
+export interface PipelineStatus {
+  stages: PipelineStages;
+}
+
+export interface TriggerResult {
+  stages: PipelineStages;
+  queued: boolean;
+}
+
+export interface SettingsApiKeys {
+  OPENAI_API_KEY?: string;
+  APOLLO_API_KEY?: string;
+  OUTSCRAPER_API_KEY?: string;
+  PAGESPEED_API_KEY?: string;
+}
+
+export interface SettingsScraper {
+  query?: string;
+  location?: string;
+  limit?: number;
+}
+
+export interface SettingsAuditor {
+  mobile_pass_threshold?: number;
+  mobile_discard_threshold?: number;
+  openai_model?: string;
+  openai_max_tokens?: number;
+}
+
+export interface SettingsEnricher {
+  target_titles?: string[];
+}
+
+export interface SettingsPipeline {
+  poll_interval_seconds?: number;
+  max_audit_concurrency?: number;
+}
+
+export type SettingsResponseSettings = {
+  api_keys?: SettingsApiKeys;
+  scraper?: SettingsScraper;
+  auditor?: SettingsAuditor;
+  enricher?: SettingsEnricher;
+  pipeline?: SettingsPipeline;
+  stages?: PipelineStages;
+};
+
+export interface SettingsResponse {
+  settings: SettingsResponseSettings;
+}
+
+export interface SettingsUpdate {
+  api_keys?: SettingsApiKeys;
+  scraper?: SettingsScraper;
+  auditor?: SettingsAuditor;
+  enricher?: SettingsEnricher;
+  pipeline?: SettingsPipeline;
+  stages?: PipelineStages;
+}
+
 export type ExportLeadsParams = {
 status?: string;
 };
@@ -80,6 +197,9 @@ status?: string;
 search?: string;
 has_website?: ListLeadsHasWebsite;
 has_contact?: ListLeadsHasContact;
+batch_id?: number;
+business_category?: string;
+outreach_status?: string;
 };
 
 export type ListLeadsHasWebsite = typeof ListLeadsHasWebsite[keyof typeof ListLeadsHasWebsite];

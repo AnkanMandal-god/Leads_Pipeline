@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './batch';
+export * from './batchDetail';
+export * from './batchList';
 export * from './deleteResult';
 export * from './exportLeadsParams';
 export * from './healthStatus';
@@ -18,3 +21,14 @@ export * from './leadUpdate';
 export * from './listLeadsHasContact';
 export * from './listLeadsHasWebsite';
 export * from './listLeadsParams';
+export * from './pipelineStages';
+export * from './pipelineStatus';
+export * from './settingsApiKeys';
+export * from './settingsAuditor';
+export * from './settingsEnricher';
+export * from './settingsPipeline';
+export * from './settingsResponse';
+export * from './settingsResponseSettings';
+export * from './settingsScraper';
+export * from './settingsUpdate';
+export * from './triggerResult';

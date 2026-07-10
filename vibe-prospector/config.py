@@ -24,7 +24,9 @@ _j = _load_json()
 _keys = _j.get("api_keys", {})
 _scraper = _j.get("scraper", {})
 _auditor = _j.get("auditor", {})
+_enricher = _j.get("enricher", {})
 _pipeline = _j.get("pipeline", {})
+_stages = _j.get("stages", {})
 
 
 class Settings(BaseSettings):
@@ -52,26 +54,50 @@ class Settings(BaseSettings):
     SCRAPER_LOCATION: str = _get(_scraper, "location", "New York, NY")
     SCRAPER_LIMIT: int = int(_get(_scraper, "limit", 20))
 
-    # Auditor thresholds — leads with mobile score < PASS get audited, >= DISCARD get discarded
+    # Auditor thresholds
     AUDIT_MOBILE_PASS_THRESHOLD: int = int(_get(_auditor, "mobile_pass_threshold", 50))
     AUDIT_MOBILE_DISCARD_THRESHOLD: int = int(_get(_auditor, "mobile_discard_threshold", 60))
     OPENAI_MODEL: str = _get(_auditor, "openai_model", "gpt-4o-mini")
     OPENAI_MAX_TOKENS: int = int(_get(_auditor, "openai_max_tokens", 300))
 
+    # Enricher settings
+    ENRICHER_TARGET_TITLES: list[str] = _get(_enricher, "target_titles", ["Owner", "Founder", "CEO", "Director"])
+
     # Pipeline loop settings
     POLL_INTERVAL_SECONDS: int = int(_get(_pipeline, "poll_interval_seconds", 60))
     MAX_AUDIT_CONCURRENCY: int = int(_get(_pipeline, "max_audit_concurrency", 5))
 
+    # Per-stage enable flags (read on every tick via reload_settings)
+    SCRAPER_ENABLED: bool = bool(_get(_stages, "scraper_enabled", True))
+    AUDITOR_ENABLED: bool = bool(_get(_stages, "auditor_enabled", True))
+    ENRICHER_ENABLED: bool = bool(_get(_stages, "enricher_enabled", True))
+    TRIGGER_SCRAPE: bool = bool(_get(_stages, "trigger_scrape", False))
+
 
 def reload_settings() -> "Settings":
     """Re-read pipeline_settings.json and return a fresh Settings instance."""
-    global _j, _keys, _scraper, _auditor, _pipeline
+    global _j, _keys, _scraper, _auditor, _enricher, _pipeline, _stages
     _j = _load_json()
     _keys = _j.get("api_keys", {})
     _scraper = _j.get("scraper", {})
     _auditor = _j.get("auditor", {})
+    _enricher = _j.get("enricher", {})
     _pipeline = _j.get("pipeline", {})
+    _stages = _j.get("stages", {})
     return Settings()
+
+
+def clear_trigger_scrape() -> None:
+    """Reset trigger_scrape flag to false after consuming it."""
+    try:
+        if SETTINGS_FILE.exists():
+            with open(SETTINGS_FILE) as f:
+                data = json.load(f)
+            data.setdefault("stages", {})["trigger_scrape"] = False
+            with open(SETTINGS_FILE, "w") as f:
+                json.dump(data, f, indent=2)
+    except Exception:
+        pass
 
 
 settings = Settings()

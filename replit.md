@@ -22,12 +22,32 @@ An asynchronous local prospecting pipeline that scrapes Google Maps leads, audit
 
 ## Where things live
 
-- `vibe-prospector/main.py` — pipeline orchestrator loop (the entry point)
-- `vibe-prospector/config.py` — Pydantic Settings (reads `.env` + Replit secrets)
-- `vibe-prospector/database.py` — asyncpg pool + all DB operations
-- `vibe-prospector/modules/scraper.py` — Outscraper ingestion & URL cleaning
+**Python pipeline**
+- `vibe-prospector/main.py` — pipeline orchestrator loop (the entry point); respects per-stage enable flags
+- `vibe-prospector/config.py` — Pydantic Settings; `clear_trigger_scrape()` helper
+- `vibe-prospector/database.py` — asyncpg pool + all DB operations; `init_db()` creates tables on startup
+- `vibe-prospector/pipeline_settings.json` — runtime config including `stages` enable/disable flags
+- `vibe-prospector/modules/scraper.py` — Outscraper ingestion; creates `scrape_batches` row per run
 - `vibe-prospector/modules/auditor.py` — PageSpeed + Jina + OpenAI critique
-- `vibe-prospector/modules/enricher.py` — Apollo.io contact hunter
+- `vibe-prospector/modules/enricher.py` — Apollo.io contact hunter; reads target titles from settings
+
+**API server** (`artifacts/api-server/`)
+- `src/routes/leads.ts` — list/get/patch leads; filters: batch_id, business_category, outreach_status, has_website
+- `src/routes/batches.ts` — GET /api/batches, GET /api/batches/:id
+- `src/routes/pipeline.ts` — GET /api/pipeline/status; POST enable/disable per stage; POST trigger scrape
+- `src/routes/settings.ts` — GET/PATCH /api/settings; deep-merges with defaults
+
+**Dashboard** (`artifacts/dashboard/`)
+- `/` — Dashboard home (pipeline overview stats)
+- `/pipeline` — Per-stage tabs (Scraper / Auditor / Enricher) with start/stop toggle and settings forms
+- `/leads` — Leads database with batch filter, website bucket, business category, outreach mode filters
+- `/leads/:id` — Lead detail: all fields editable including outreach mode/status/notes; Save Changes
+- `/outreach` — Outreach tracking: leads grouped by contacted / meeting scheduled / meeting concluded
+- `/settings` — API key config; Enricher target titles
+
+**Database tables**
+- `leads` — core prospect record with 22 columns including outreach fields, speed scores, batch FK
+- `scrape_batches` — one row per Outscraper run (query, location, limit, lead_count)
 
 ## Pipeline Status Flow
 
