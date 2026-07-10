@@ -38,9 +38,9 @@
     "trigger_scrape": false
   },
   "runtime": {
-    "last_scrape_at": "2026-07-10T22:08:54.462071+00:00",
-    "last_audit_at": "2026-07-10T22:03:21.032410+00:00",
-    "last_enrich_at": "2026-07-10T22:03:21.036248+00:00",
+    "last_scrape_at": "2026-07-10T22:11:03.058488+00:00",
+    "last_audit_at": "2026-07-10T22:11:16.907768+00:00",
+    "last_enrich_at": "2026-07-10T22:11:16.909356+00:00",
     "scraper_running": true
   }
 }
