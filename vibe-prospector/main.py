@@ -210,7 +210,8 @@ async def main() -> None:
             )
 
             # ── Scraper ──────────────────────────────────────────────────
-            if fresh.SCRAPER_ENABLED and (triggered or scraper_due):
+            # An explicit trigger always fires regardless of the enabled toggle.
+            if triggered or (fresh.SCRAPER_ENABLED and scraper_due):
                 if triggered:
                     logger.info("Trigger flag detected — running scrape now.")
                     clear_trigger_scrape()

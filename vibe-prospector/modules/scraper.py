@@ -5,8 +5,8 @@ from typing import Any
 from config import settings
 from database import insert_raw_leads, create_scrape_batch, update_batch_lead_count
 
-# Apify Google Maps Scraper actor (compass/google-maps-scraper)
-_APIFY_ACTOR_ID = "compass~google-maps-scraper"
+# Apify Google Places Scraper actor
+_APIFY_ACTOR_ID = "compass~crawler-google-places"
 _APIFY_BASE = "https://api.apify.com/v2"
 _RUN_TIMEOUT_S = 180   # max seconds to wait for the actor run
 _POLL_INTERVAL_S = 5   # how often to check run status
