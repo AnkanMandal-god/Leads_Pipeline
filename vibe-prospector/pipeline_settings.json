@@ -6,9 +6,9 @@
     "PAGESPEED_API_KEY": ""
   },
   "scraper": {
-    "query": "gym",
-    "location": "New York, NY",
-    "limit": 20
+    "query": "restaurant",
+    "location": "ragpur, West Bengal, India",
+    "limit": 5
   },
   "auditor": {
     "mobile_pass_threshold": 50,
@@ -17,7 +17,12 @@
     "openai_max_tokens": 300
   },
   "enricher": {
-    "target_titles": ["Owner", "Founder", "CEO", "Director"]
+    "target_titles": [
+      "Owner",
+      "Founder",
+      "CEO",
+      "Director"
+    ]
   },
   "pipeline": {
     "poll_interval_seconds": 60,

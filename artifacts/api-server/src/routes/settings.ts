@@ -1,10 +1,14 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 
 const router: IRouter = Router();
 
-const SETTINGS_FILE = path.join(process.cwd(), "vibe-prospector/pipeline_settings.json");
+// Resolve from the compiled bundle location up to the monorepo root.
+// dist/index.mjs → ../../../  = workspace root (artifacts/api-server/dist → api-server → artifacts → root)
+const _bundleDir = path.dirname(fileURLToPath(import.meta.url));
+const SETTINGS_FILE = path.resolve(_bundleDir, "../../../vibe-prospector/pipeline_settings.json");
 
 const DEFAULT_SETTINGS = {
   api_keys: {
