@@ -94,7 +94,16 @@ async def audit_website(website_url: str) -> dict[str, Any]:
     mobile_score: int | None = scores["mobile"]
     desktop_score: int | None = scores["desktop"]
 
-    if mobile_score is not None and mobile_score >= 60:
+    if mobile_score is None:
+        logger.warning(f"Audit INCONCLUSIVE for {website_url} — PageSpeed returned no score.")
+        return {
+            "passed_audit": None,
+            "mobile_score": None,
+            "desktop_score": desktop_score,
+            "critique": None,
+        }
+
+    if mobile_score >= 60:
         logger.info(f"Audit FAILED for {website_url} — mobile score {mobile_score} >= 60 (site is fast enough).")
         return {
             "passed_audit": False,
@@ -103,7 +112,7 @@ async def audit_website(website_url: str) -> dict[str, Any]:
             "critique": None,
         }
 
-    if mobile_score is not None and mobile_score >= 50:
+    if mobile_score >= 50:
         logger.info(f"Audit BORDERLINE for {website_url} — mobile score {mobile_score} (50-59). Discarding.")
         return {
             "passed_audit": False,
