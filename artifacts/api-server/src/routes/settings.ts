@@ -32,8 +32,11 @@ const DEFAULT_SETTINGS = {
     target_titles: ["Owner", "Founder", "CEO", "Director"],
   },
   pipeline: {
-    poll_interval_seconds: 60,
+    poll_interval_seconds: 10,
     max_audit_concurrency: 5,
+    scraper_interval_seconds: 3600,
+    auditor_interval_seconds: 120,
+    enricher_interval_seconds: 120,
   },
   stages: {
     scraper_enabled: true,

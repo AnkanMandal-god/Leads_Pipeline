@@ -1,10 +1,12 @@
 import asyncio
 import sys
+import time
+from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 from loguru import logger
 
-from config import settings, reload_settings, clear_trigger_scrape
+from config import settings, reload_settings, clear_trigger_scrape, write_runtime
 from database import close_pool, get_leads_by_status, init_db, update_lead_data
 from modules.auditor import audit_website
 from modules.enricher import enrich_lead
@@ -17,6 +19,10 @@ logger.add(
     format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan> - <level>{message}</level>",
     level="DEBUG",
 )
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 
 def _extract_domain(url: str) -> str:
@@ -90,7 +96,7 @@ async def process_audits(semaphore: asyncio.Semaphore) -> None:
                     logger.info(f"Lead '{name}' → 20_Audit_Passed (mobile: {result['mobile_score']})")
 
                 elif result["passed_audit"] is None:
-                    # PageSpeed inconclusive (site blocked, error, etc.) → manual review
+                    # PageSpeed inconclusive → manual review
                     await update_lead_data(lead_id, {
                         "pipeline_status": "99_Manual_Review",
                         "mobile_speed_score": result["mobile_score"],
@@ -99,7 +105,7 @@ async def process_audits(semaphore: asyncio.Semaphore) -> None:
                     logger.info(f"Lead '{name}' → 99_Manual_Review (PageSpeed inconclusive)")
 
                 else:
-                    # Site is fast / good structure → leave for manual review (not a discard)
+                    # Site is fast / good structure → manual review (not a discard)
                     await update_lead_data(lead_id, {
                         "pipeline_status": "99_Manual_Review",
                         "mobile_speed_score": result["mobile_score"],
@@ -133,9 +139,7 @@ async def process_enrichments() -> None:
         try:
             # India leads with a phone number skip Apollo entirely
             if _is_india_lead(lead) and lead.get("phone"):
-                logger.info(
-                    f"Lead '{name}' is an India lead with phone — skipping Apollo lookup."
-                )
+                logger.info(f"Lead '{name}' is an India lead with phone — skipping Apollo lookup.")
                 await _route_enriched(lead_id, name, lead, {"contact_name": None, "contact_email": None})
                 continue
 
@@ -158,11 +162,15 @@ async def run_initial_scrape() -> None:
 
     if count == 0:
         logger.info("No leads found — running initial seed scrape...")
-        await fetch_and_parse_maps(
-            query=fresh.SCRAPER_QUERY,
-            location=fresh.SCRAPER_LOCATION,
-            limit=fresh.SCRAPER_LIMIT,
-        )
+        write_runtime(scraper_running=True, last_scrape_at=_now_iso())
+        try:
+            await fetch_and_parse_maps(
+                query=fresh.SCRAPER_QUERY,
+                location=fresh.SCRAPER_LOCATION,
+                limit=fresh.SCRAPER_LIMIT,
+            )
+        finally:
+            write_runtime(scraper_running=False)
     else:
         logger.info(f"Found {count} existing leads — skipping seed scrape.")
 
@@ -179,46 +187,71 @@ async def main() -> None:
     await init_db()
     await run_initial_scrape()
 
+    # Per-stage timers — track when each stage last ran (epoch seconds)
+    last_scrape_t = 0.0
+    last_audit_t = 0.0
+    last_enrich_t = 0.0
+
     try:
         while True:
-            # Reload settings each tick — picks up dashboard changes
             fresh = reload_settings()
             semaphore = asyncio.Semaphore(fresh.MAX_AUDIT_CONCURRENCY)
-            poll_interval = fresh.POLL_INTERVAL_SECONDS
+            now = time.monotonic()
 
-            logger.info(
-                f"--- Pipeline tick | scraper={'ON' if fresh.SCRAPER_ENABLED else 'OFF'} "
-                f"| auditor={'ON' if fresh.AUDITOR_ENABLED else 'OFF'} "
-                f"| enricher={'ON' if fresh.ENRICHER_ENABLED else 'OFF'} ---"
+            triggered = fresh.TRIGGER_SCRAPE
+            scraper_due = (now - last_scrape_t) >= fresh.SCRAPER_INTERVAL_SECONDS
+            auditor_due = (now - last_audit_t) >= fresh.AUDITOR_INTERVAL_SECONDS
+            enricher_due = (now - last_enrich_t) >= fresh.ENRICHER_INTERVAL_SECONDS
+
+            logger.debug(
+                f"Tick | scraper={'TRIGGER' if triggered else ('DUE' if scraper_due else 'wait')} "
+                f"| auditor={'DUE' if auditor_due else 'wait'} "
+                f"| enricher={'DUE' if enricher_due else 'wait'}"
             )
 
-            # Triggered on-demand scrape (set via dashboard)
-            if fresh.TRIGGER_SCRAPE and fresh.SCRAPER_ENABLED:
-                logger.info("Triggered scrape detected — running now.")
-                clear_trigger_scrape()
-                await fetch_and_parse_maps(
-                    query=fresh.SCRAPER_QUERY,
-                    location=fresh.SCRAPER_LOCATION,
-                    limit=fresh.SCRAPER_LIMIT,
-                )
+            # ── Scraper ──────────────────────────────────────────────────
+            if fresh.SCRAPER_ENABLED and (triggered or scraper_due):
+                if triggered:
+                    logger.info("Trigger flag detected — running scrape now.")
+                    clear_trigger_scrape()
+                else:
+                    logger.info(f"Scraper interval elapsed ({fresh.SCRAPER_INTERVAL_SECONDS}s) — running scrape.")
 
-            if fresh.AUDITOR_ENABLED:
+                last_scrape_t = now
+                write_runtime(scraper_running=True, last_scrape_at=_now_iso())
+                try:
+                    await fetch_and_parse_maps(
+                        query=fresh.SCRAPER_QUERY,
+                        location=fresh.SCRAPER_LOCATION,
+                        limit=fresh.SCRAPER_LIMIT,
+                    )
+                finally:
+                    write_runtime(scraper_running=False)
+
+            # ── Auditor ──────────────────────────────────────────────────
+            if fresh.AUDITOR_ENABLED and auditor_due:
+                last_audit_t = now
+                write_runtime(last_audit_at=_now_iso())
                 await process_audits(semaphore)
-            else:
-                logger.info("Auditor: disabled — skipping.")
+            elif not fresh.AUDITOR_ENABLED:
+                logger.debug("Auditor: disabled — skipping.")
 
-            if fresh.ENRICHER_ENABLED:
+            # ── Enricher ─────────────────────────────────────────────────
+            if fresh.ENRICHER_ENABLED and enricher_due:
+                last_enrich_t = now
+                write_runtime(last_enrich_at=_now_iso())
                 await process_enrichments()
-            else:
-                logger.info("Enricher: disabled — skipping.")
+            elif not fresh.ENRICHER_ENABLED:
+                logger.debug("Enricher: disabled — skipping.")
 
-            logger.info(f"Loop complete. Sleeping {poll_interval}s...")
-            await asyncio.sleep(poll_interval)
+            await asyncio.sleep(fresh.POLL_INTERVAL_SECONDS)
+
     except asyncio.CancelledError:
         logger.info("Pipeline loop cancelled.")
     except KeyboardInterrupt:
         logger.info("Interrupted by user.")
     finally:
+        write_runtime(scraper_running=False)
         await close_pool()
         logger.info("=== Vibe Prospector Pipeline Stopped ===")
 

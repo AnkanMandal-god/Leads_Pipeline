@@ -1,15 +1,14 @@
 {
   "api_keys": {
-    "OPENAI_API_KEY": "sk-placeholder",
-    "APOLLO_API_KEY": "apollo-placeholder",
+    "OPENAI_API_KEY": "",
+    "APOLLO_API_KEY": "",
     "APIFY_API_TOKEN": "",
-    "PAGESPEED_API_KEY": "",
-    "OUTSCRAPER_API_KEY": "outscraper-placeholder"
+    "PAGESPEED_API_KEY": ""
   },
   "scraper": {
-    "query": "restraunt",
-    "location": "Kharagpur, West Bengal, India",
-    "limit": 5
+    "query": "gym",
+    "location": "New York, NY",
+    "limit": 20
   },
   "auditor": {
     "mobile_pass_threshold": 50,
@@ -26,13 +25,22 @@
     ]
   },
   "pipeline": {
-    "poll_interval_seconds": 60,
-    "max_audit_concurrency": 5
+    "poll_interval_seconds": 10,
+    "max_audit_concurrency": 5,
+    "scraper_interval_seconds": 3600,
+    "auditor_interval_seconds": 120,
+    "enricher_interval_seconds": 120
   },
   "stages": {
     "scraper_enabled": true,
     "auditor_enabled": true,
     "enricher_enabled": true,
-    "trigger_scrape": true
+    "trigger_scrape": false
+  },
+  "runtime": {
+    "last_scrape_at": null,
+    "last_audit_at": "2026-07-10T22:01:20.895603+00:00",
+    "last_enrich_at": "2026-07-10T22:01:20.897306+00:00",
+    "scraper_running": false
   }
 }

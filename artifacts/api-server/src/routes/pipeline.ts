@@ -31,17 +31,30 @@ function patchStages(patch: Record<string, unknown>): Record<string, unknown> {
   return current["stages"] as Record<string, unknown>;
 }
 
-// GET /api/pipeline/status — current stage enable states
+// GET /api/pipeline/status — current stage enable states + runtime stats
 router.get("/pipeline/status", (_req: Request, res: Response) => {
   try {
     const settings = readSettings();
     const stages = (settings["stages"] as Record<string, unknown>) || {};
+    const runtime = (settings["runtime"] as Record<string, unknown>) || {};
+    const pipeline = (settings["pipeline"] as Record<string, unknown>) || {};
     res.json({
       stages: {
         scraper_enabled: stages["scraper_enabled"] ?? true,
         auditor_enabled: stages["auditor_enabled"] ?? true,
         enricher_enabled: stages["enricher_enabled"] ?? true,
         trigger_scrape: stages["trigger_scrape"] ?? false,
+      },
+      runtime: {
+        scraper_running: runtime["scraper_running"] ?? false,
+        last_scrape_at: runtime["last_scrape_at"] ?? null,
+        last_audit_at: runtime["last_audit_at"] ?? null,
+        last_enrich_at: runtime["last_enrich_at"] ?? null,
+      },
+      intervals: {
+        scraper_interval_seconds: pipeline["scraper_interval_seconds"] ?? 3600,
+        auditor_interval_seconds: pipeline["auditor_interval_seconds"] ?? 120,
+        enricher_interval_seconds: pipeline["enricher_interval_seconds"] ?? 120,
       },
     });
   } catch (err) {

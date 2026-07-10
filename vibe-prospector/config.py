@@ -64,8 +64,13 @@ class Settings(BaseSettings):
     ENRICHER_TARGET_TITLES: list[str] = _get(_enricher, "target_titles", ["Owner", "Founder", "CEO", "Director"])
 
     # Pipeline loop settings
-    POLL_INTERVAL_SECONDS: int = int(_get(_pipeline, "poll_interval_seconds", 60))
+    POLL_INTERVAL_SECONDS: int = int(_get(_pipeline, "poll_interval_seconds", 10))
     MAX_AUDIT_CONCURRENCY: int = int(_get(_pipeline, "max_audit_concurrency", 5))
+
+    # Per-stage run intervals
+    SCRAPER_INTERVAL_SECONDS: int = int(_get(_pipeline, "scraper_interval_seconds", 3600))
+    AUDITOR_INTERVAL_SECONDS: int = int(_get(_pipeline, "auditor_interval_seconds", 120))
+    ENRICHER_INTERVAL_SECONDS: int = int(_get(_pipeline, "enricher_interval_seconds", 120))
 
     # Per-stage enable flags (read on every tick via reload_settings)
     SCRAPER_ENABLED: bool = bool(_get(_stages, "scraper_enabled", True))
@@ -96,6 +101,22 @@ def clear_trigger_scrape() -> None:
             data.setdefault("stages", {})["trigger_scrape"] = False
             with open(SETTINGS_FILE, "w") as f:
                 json.dump(data, f, indent=2)
+    except Exception:
+        pass
+
+
+def write_runtime(**kwargs) -> None:
+    """Update the runtime section of pipeline_settings.json (timestamps, flags)."""
+    try:
+        if SETTINGS_FILE.exists():
+            with open(SETTINGS_FILE) as f:
+                data = json.load(f)
+        else:
+            data = {}
+        rt = data.setdefault("runtime", {})
+        rt.update(kwargs)
+        with open(SETTINGS_FILE, "w") as f:
+            json.dump(data, f, indent=2)
     except Exception:
         pass
 
