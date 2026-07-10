@@ -2,7 +2,7 @@
   "api_keys": {
     "OPENAI_API_KEY": "",
     "APOLLO_API_KEY": "",
-    "OUTSCRAPER_API_KEY": "",
+    "APIFY_API_TOKEN": "",
     "PAGESPEED_API_KEY": ""
   },
   "scraper": {

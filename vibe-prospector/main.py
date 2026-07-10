@@ -27,6 +27,41 @@ def _extract_domain(url: str) -> str:
         return url
 
 
+def _is_india_lead(lead: dict) -> bool:
+    """Detect India leads by address or phone prefix."""
+    address: str = (lead.get("address") or "").lower()
+    phone: str = (lead.get("phone") or "")
+    return "india" in address or phone.startswith("+91")
+
+
+async def _route_enriched(lead_id: int, name: str, lead: dict, result: dict) -> None:
+    """
+    Shared post-enrichment routing used by both the no-website and has-website paths.
+
+    Rules:
+      - India lead with a known phone number  → 30_Ready_for_Outreach (no email needed)
+      - International lead with email found   → 30_Ready_for_Outreach
+      - International lead with no email      → 00_Discarded
+    """
+    if _is_india_lead(lead) and lead.get("phone"):
+        await update_lead_data(lead_id, {
+            "pipeline_status": "30_Ready_for_Outreach",
+            "contact_name": result.get("contact_name"),
+            "contact_email": result.get("contact_email"),
+        })
+        logger.info(f"Lead '{name}' → 30_Ready_for_Outreach (India lead, phone on file)")
+    elif result.get("contact_email"):
+        await update_lead_data(lead_id, {
+            "pipeline_status": "30_Ready_for_Outreach",
+            "contact_name": result["contact_name"],
+            "contact_email": result["contact_email"],
+        })
+        logger.info(f"Lead '{name}' → 30_Ready_for_Outreach ({result['contact_email']})")
+    else:
+        await update_lead_data(lead_id, {"pipeline_status": "00_Discarded"})
+        logger.info(f"Lead '{name}' → 00_Discarded (international, no email found)")
+
+
 async def process_audits(semaphore: asyncio.Semaphore) -> None:
     leads = await get_leads_by_status("10_Raw_Scraped")
     if not leads:
@@ -43,7 +78,9 @@ async def process_audits(semaphore: asyncio.Semaphore) -> None:
         async with semaphore:
             try:
                 result = await audit_website(url)
+
                 if result["passed_audit"] is True:
+                    # Slow / structurally poor site → send to enricher
                     await update_lead_data(lead_id, {
                         "pipeline_status": "20_Audit_Passed",
                         "mobile_speed_score": result["mobile_score"],
@@ -51,20 +88,28 @@ async def process_audits(semaphore: asyncio.Semaphore) -> None:
                         "ai_ux_critique": result["critique"],
                     })
                     logger.info(f"Lead '{name}' → 20_Audit_Passed (mobile: {result['mobile_score']})")
+
                 elif result["passed_audit"] is None:
+                    # PageSpeed inconclusive (site blocked, error, etc.) → manual review
                     await update_lead_data(lead_id, {
                         "pipeline_status": "99_Manual_Review",
                         "mobile_speed_score": result["mobile_score"],
                         "desktop_speed_score": result["desktop_score"],
                     })
                     logger.info(f"Lead '{name}' → 99_Manual_Review (PageSpeed inconclusive)")
+
                 else:
+                    # Site is fast / good structure → leave for manual review (not a discard)
                     await update_lead_data(lead_id, {
-                        "pipeline_status": "00_Discarded",
+                        "pipeline_status": "99_Manual_Review",
                         "mobile_speed_score": result["mobile_score"],
                         "desktop_speed_score": result["desktop_score"],
                     })
-                    logger.info(f"Lead '{name}' → 00_Discarded (mobile score too high)")
+                    logger.info(
+                        f"Lead '{name}' → 99_Manual_Review "
+                        f"(site is fast/well-structured, mobile: {result['mobile_score']})"
+                    )
+
             except Exception:
                 logger.exception(f"Audit failed for lead '{name}' (ID {lead_id}) — marking 99_Manual_Review.")
                 await update_lead_data(lead_id, {"pipeline_status": "99_Manual_Review"})
@@ -86,19 +131,17 @@ async def process_enrichments() -> None:
         url: str | None = lead.get("website_url")
 
         try:
+            # India leads with a phone number skip Apollo entirely
+            if _is_india_lead(lead) and lead.get("phone"):
+                logger.info(
+                    f"Lead '{name}' is an India lead with phone — skipping Apollo lookup."
+                )
+                await _route_enriched(lead_id, name, lead, {"contact_name": None, "contact_email": None})
+                continue
+
             domain = _extract_domain(url) if url else name
             result = await enrich_lead(domain)
-
-            if result.get("contact_email"):
-                await update_lead_data(lead_id, {
-                    "pipeline_status": "30_Ready_for_Outreach",
-                    "contact_name": result["contact_name"],
-                    "contact_email": result["contact_email"],
-                })
-                logger.info(f"Lead '{name}' → 30_Ready_for_Outreach ({result['contact_email']})")
-            else:
-                await update_lead_data(lead_id, {"pipeline_status": "99_Manual_Review"})
-                logger.info(f"Lead '{name}' → 99_Manual_Review (no email found)")
+            await _route_enriched(lead_id, name, lead, result)
 
         except Exception:
             logger.exception(f"Enrichment failed for lead '{name}' (ID {lead_id}) — marking 99_Manual_Review.")
@@ -130,7 +173,7 @@ async def main() -> None:
         f"Config: DB={settings.DB_HOST}:{settings.DB_PORT}/{settings.DB_NAME} | "
         f"OpenAI={'set' if settings.OPENAI_API_KEY != 'sk-placeholder' else 'PLACEHOLDER'} | "
         f"Apollo={'set' if settings.APOLLO_API_KEY != 'apollo-placeholder' else 'PLACEHOLDER'} | "
-        f"Outscraper={'set' if settings.OUTSCRAPER_API_KEY != 'outscraper-placeholder' else 'PLACEHOLDER'}"
+        f"Apify={'set' if settings.APIFY_API_TOKEN else 'NOT SET (mock mode)'}"
     )
 
     await init_db()

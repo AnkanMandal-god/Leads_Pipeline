@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     # API Keys — loaded from pipeline_settings.json, fall back to env/placeholder
     OPENAI_API_KEY: str = _get(_keys, "OPENAI_API_KEY", os.getenv("OPENAI_API_KEY", "sk-placeholder"))
     APOLLO_API_KEY: str = _get(_keys, "APOLLO_API_KEY", os.getenv("APOLLO_API_KEY", "apollo-placeholder"))
-    OUTSCRAPER_API_KEY: str = _get(_keys, "OUTSCRAPER_API_KEY", os.getenv("OUTSCRAPER_API_KEY", "outscraper-placeholder"))
+    APIFY_API_TOKEN: str = _get(_keys, "APIFY_API_TOKEN", os.getenv("APIFY_API_TOKEN", ""))
     PAGESPEED_API_KEY: str = _get(_keys, "PAGESPEED_API_KEY", os.getenv("PAGESPEED_API_KEY", ""))
 
     # Scraper settings
