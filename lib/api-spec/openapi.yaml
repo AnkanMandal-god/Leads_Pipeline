@@ -1,22 +1,22 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Vibe Prospector API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: leads
+    description: Lead pipeline operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +24,219 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /leads/stats:
+    get:
+      operationId: getLeadsStats
+      tags: [leads]
+      summary: Get lead counts grouped by pipeline status
+      responses:
+        "200":
+          description: Stats by status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadsStats"
+
+  /leads/export:
+    get:
+      operationId: exportLeads
+      tags: [leads]
+      summary: Export leads as CSV
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+      responses:
+        "200":
+          description: CSV file
+          content:
+            text/csv:
+              schema:
+                type: string
+
+  /leads:
+    get:
+      operationId: listLeads
+      tags: [leads]
+      summary: List all leads with optional filters
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of leads
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadList"
+
+  /leads/{id}:
+    get:
+      operationId: getLead
+      tags: [leads]
+      summary: Get a single lead by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lead detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadDetail"
+        "404":
+          description: Not found
+
+    patch:
+      operationId: updateLead
+      tags: [leads]
+      summary: Update a lead's fields
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadUpdate"
+      responses:
+        "200":
+          description: Updated lead
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadDetail"
+        "404":
+          description: Not found
+
+    delete:
+      operationId: deleteLead
+      tags: [leads]
+      summary: Delete a lead
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResult"
+        "404":
+          description: Not found
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    Lead:
+      type: object
+      required: [id, business_name, pipeline_status, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        business_name:
+          type: string
+        website_url:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        pipeline_status:
+          type: string
+        desktop_speed_score:
+          type: ["integer", "null"]
+        mobile_speed_score:
+          type: ["integer", "null"]
+        ai_ux_critique:
+          type: ["string", "null"]
+        contact_email:
+          type: ["string", "null"]
+        contact_name:
+          type: ["string", "null"]
+        created_at:
+          type: string
+        updated_at:
+          type: string
+
+    LeadList:
+      type: object
+      required: [leads, total]
+      properties:
+        leads:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lead"
+        total:
+          type: ["integer", "null"]
+
+    LeadDetail:
+      type: object
+      required: [lead]
+      properties:
+        lead:
+          $ref: "#/components/schemas/Lead"
+
+    LeadUpdate:
+      type: object
+      properties:
+        business_name:
+          type: string
+        website_url:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        pipeline_status:
+          type: string
+        desktop_speed_score:
+          type: ["integer", "null"]
+        mobile_speed_score:
+          type: ["integer", "null"]
+        ai_ux_critique:
+          type: ["string", "null"]
+        contact_email:
+          type: ["string", "null"]
+        contact_name:
+          type: ["string", "null"]
+
+    LeadsStats:
+      type: object
+      required: [stats]
+      properties:
+        stats:
+          type: object
+          additionalProperties:
+            type: integer
+
+    DeleteResult:
+      type: object
+      required: [deleted, id]
+      properties:
+        deleted:
+          type: boolean
+        id:
+          type: integer
