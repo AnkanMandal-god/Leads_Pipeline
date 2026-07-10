@@ -15,4 +15,6 @@ export * from './leadList';
 export * from './leadsStats';
 export * from './leadsStatsStats';
 export * from './leadUpdate';
+export * from './listLeadsHasContact';
+export * from './listLeadsHasWebsite';
 export * from './listLeadsParams';

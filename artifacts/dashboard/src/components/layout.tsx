@@ -12,7 +12,7 @@ import {
   SidebarMenuItem, 
   SidebarProvider
 } from "@/components/ui/sidebar";
-import { Activity, LayoutDashboard, List, Download } from "lucide-react";
+import { Activity, LayoutDashboard, List, Download, Settings } from "lucide-react";
 import { useHealthCheck } from "@workspace/api-client-react";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -55,6 +55,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       <Link href="/export" className="font-mono text-sm">
                         <Download className="h-4 w-4 mr-2" />
                         Export Data
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={location === "/settings"}>
+                      <Link href="/settings" className="font-mono text-sm">
+                        <Settings className="h-4 w-4 mr-2" />
+                        Settings
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

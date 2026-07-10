@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 
 from loguru import logger
 
-from config import settings
+from config import settings, reload_settings
 from database import close_pool, get_leads_by_status, init_db, update_lead_data
 from modules.auditor import audit_website
 from modules.enricher import enrich_lead
@@ -17,9 +17,6 @@ logger.add(
     format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan> - <level>{message}</level>",
     level="DEBUG",
 )
-
-POLL_INTERVAL_SECONDS = 60
-MAX_AUDIT_CONCURRENCY = 5
 
 
 def _extract_domain(url: str) -> str:
@@ -110,6 +107,7 @@ async def process_enrichments() -> None:
 
 async def run_initial_scrape() -> None:
     """Run a seed scrape on startup if no leads exist yet."""
+    fresh = reload_settings()
     from database import get_pool
     pool = await get_pool()
     async with pool.acquire() as conn:
@@ -117,7 +115,10 @@ async def run_initial_scrape() -> None:
 
     if count == 0:
         logger.info("No leads found — running initial seed scrape...")
-        await fetch_and_parse_maps(query="gym", location="New York, NY")
+        await fetch_and_parse_maps(
+            query=fresh.SCRAPER_QUERY,
+            location=fresh.SCRAPER_LOCATION,
+        )
     else:
         logger.info(f"Found {count} existing leads — skipping seed scrape.")
 
@@ -134,15 +135,18 @@ async def main() -> None:
     await init_db()
     await run_initial_scrape()
 
-    semaphore = asyncio.Semaphore(MAX_AUDIT_CONCURRENCY)
-
     try:
         while True:
+            # Reload settings each tick — picks up dashboard changes
+            fresh = reload_settings()
+            semaphore = asyncio.Semaphore(fresh.MAX_AUDIT_CONCURRENCY)
+            poll_interval = fresh.POLL_INTERVAL_SECONDS
+
             logger.info("--- Pipeline loop tick ---")
             await process_audits(semaphore)
             await process_enrichments()
-            logger.info(f"Loop complete. Sleeping {POLL_INTERVAL_SECONDS}s...")
-            await asyncio.sleep(POLL_INTERVAL_SECONDS)
+            logger.info(f"Loop complete. Sleeping {poll_interval}s...")
+            await asyncio.sleep(poll_interval)
     except asyncio.CancelledError:
         logger.info("Pipeline loop cancelled.")
     except KeyboardInterrupt:

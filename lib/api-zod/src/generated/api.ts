@@ -39,7 +39,9 @@ export const ExportLeadsResponse = zod.unknown()
  */
 export const ListLeadsQueryParams = zod.object({
   "status": zod.coerce.string().optional(),
-  "search": zod.coerce.string().optional()
+  "search": zod.coerce.string().optional(),
+  "has_website": zod.enum(['true', 'false']).optional(),
+  "has_contact": zod.enum(['true', 'false']).optional()
 })
 
 export const ListLeadsResponse = zod.object({

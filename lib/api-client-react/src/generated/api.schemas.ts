@@ -78,5 +78,23 @@ status?: string;
 export type ListLeadsParams = {
 status?: string;
 search?: string;
+has_website?: ListLeadsHasWebsite;
+has_contact?: ListLeadsHasContact;
 };
+
+export type ListLeadsHasWebsite = typeof ListLeadsHasWebsite[keyof typeof ListLeadsHasWebsite];
+
+
+export const ListLeadsHasWebsite = {
+  true: 'true',
+  false: 'false',
+} as const;
+
+export type ListLeadsHasContact = typeof ListLeadsHasContact[keyof typeof ListLeadsHasContact];
+
+
+export const ListLeadsHasContact = {
+  true: 'true',
+  false: 'false',
+} as const;
 

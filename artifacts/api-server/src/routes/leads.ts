@@ -85,11 +85,13 @@ router.get("/leads/export", async (req: Request, res: Response) => {
   }
 });
 
-// GET /api/leads — all leads with optional ?status= and ?search= filters
+// GET /api/leads — all leads with optional filters
 router.get("/leads", async (req: Request, res: Response) => {
   try {
     const status = req.query["status"] as string | undefined;
     const search = req.query["search"] as string | undefined;
+    const has_website = req.query["has_website"] as string | undefined;
+    const has_contact = req.query["has_contact"] as string | undefined;
 
     const conditions: string[] = [];
     const params: unknown[] = [];
@@ -105,6 +107,16 @@ router.get("/leads", async (req: Request, res: Response) => {
       );
       params.push(`%${search.trim()}%`);
       idx++;
+    }
+    if (has_website === "true") {
+      conditions.push(`website_url IS NOT NULL AND website_url != ''`);
+    } else if (has_website === "false") {
+      conditions.push(`(website_url IS NULL OR website_url = '')`);
+    }
+    if (has_contact === "true") {
+      conditions.push(`contact_email IS NOT NULL AND contact_email != ''`);
+    } else if (has_contact === "false") {
+      conditions.push(`(contact_email IS NULL OR contact_email = '')`);
     }
 
     const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";

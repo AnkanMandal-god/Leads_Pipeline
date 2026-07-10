@@ -5,8 +5,12 @@
  * Vibe Prospector API
  * OpenAPI spec version: 0.1.0
  */
+import type { ListLeadsHasContact } from './listLeadsHasContact';
+import type { ListLeadsHasWebsite } from './listLeadsHasWebsite';
 
 export type ListLeadsParams = {
 status?: string;
 search?: string;
+has_website?: ListLeadsHasWebsite;
+has_contact?: ListLeadsHasContact;
 };

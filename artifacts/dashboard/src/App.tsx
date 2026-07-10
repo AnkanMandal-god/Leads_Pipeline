@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import Leads from "@/pages/leads";
 import LeadDetail from "@/pages/lead-detail";
 import Export from "@/pages/export";
+import SettingsPage from "@/pages/settings";
 
 const queryClient = new QueryClient();
 
@@ -19,6 +20,7 @@ function Router() {
         <Route path="/leads" component={Leads} />
         <Route path="/leads/:id" component={LeadDetail} />
         <Route path="/export" component={Export} />
+        <Route path="/settings" component={SettingsPage} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

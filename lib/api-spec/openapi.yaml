@@ -8,9 +8,8 @@ servers:
     description: Base API path
 tags:
   - name: health
-    description: Health operations
   - name: leads
-    description: Lead pipeline operations
+  - name: settings
 paths:
   /healthz:
     get:
@@ -70,6 +69,16 @@ paths:
           name: search
           schema:
             type: string
+        - in: query
+          name: has_website
+          schema:
+            type: string
+            enum: ["true", "false"]
+        - in: query
+          name: has_contact
+          schema:
+            type: string
+            enum: ["true", "false"]
       responses:
         "200":
           description: List of leads

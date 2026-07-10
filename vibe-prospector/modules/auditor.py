@@ -63,7 +63,7 @@ async def _generate_critique(markdown: str, website_url: str) -> str:
     try:
         client = _get_openai()
         response = await client.chat.completions.create(
-            model="gpt-4o-mini",
+            model=settings.OPENAI_MODEL,
             messages=[
                 {
                     "role": "system",
@@ -79,7 +79,7 @@ async def _generate_critique(markdown: str, website_url: str) -> str:
                     "content": f"Website: {website_url}\n\n---\n\n{markdown}",
                 },
             ],
-            max_tokens=300,
+            max_tokens=settings.OPENAI_MAX_TOKENS,
         )
         return response.choices[0].message.content or ""
     except Exception:
@@ -89,6 +89,12 @@ async def _generate_critique(markdown: str, website_url: str) -> str:
 
 async def audit_website(website_url: str) -> dict[str, Any]:
     logger.info(f"Auditor: starting audit for {website_url}")
+
+    # Reload thresholds fresh each call (picks up dashboard changes on next cycle)
+    from config import reload_settings
+    fresh = reload_settings()
+    pass_threshold = fresh.AUDIT_MOBILE_PASS_THRESHOLD
+    discard_threshold = fresh.AUDIT_MOBILE_DISCARD_THRESHOLD
 
     scores = await _fetch_pagespeed(website_url)
     mobile_score: int | None = scores["mobile"]
@@ -103,8 +109,8 @@ async def audit_website(website_url: str) -> dict[str, Any]:
             "critique": None,
         }
 
-    if mobile_score >= 60:
-        logger.info(f"Audit FAILED for {website_url} — mobile score {mobile_score} >= 60 (site is fast enough).")
+    if mobile_score >= discard_threshold:
+        logger.info(f"Audit FAILED for {website_url} — mobile score {mobile_score} >= {discard_threshold} (site is fast).")
         return {
             "passed_audit": False,
             "mobile_score": mobile_score,
@@ -112,8 +118,8 @@ async def audit_website(website_url: str) -> dict[str, Any]:
             "critique": None,
         }
 
-    if mobile_score >= 50:
-        logger.info(f"Audit BORDERLINE for {website_url} — mobile score {mobile_score} (50-59). Discarding.")
+    if mobile_score >= pass_threshold:
+        logger.info(f"Audit BORDERLINE for {website_url} — mobile score {mobile_score} ({pass_threshold}-{discard_threshold - 1}). Discarding.")
         return {
             "passed_audit": False,
             "mobile_score": mobile_score,
