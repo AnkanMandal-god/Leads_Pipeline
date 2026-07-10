@@ -1,13 +1,14 @@
 {
   "api_keys": {
-    "OPENAI_API_KEY": "",
-    "APOLLO_API_KEY": "",
+    "OPENAI_API_KEY": "sk-placeholder",
+    "APOLLO_API_KEY": "apollo-placeholder",
     "APIFY_API_TOKEN": "",
-    "PAGESPEED_API_KEY": ""
+    "PAGESPEED_API_KEY": "",
+    "OUTSCRAPER_API_KEY": "outscraper-placeholder"
   },
   "scraper": {
-    "query": "restaurant",
-    "location": "ragpur, West Bengal, India",
+    "query": "restraunt",
+    "location": "Kharagpur, West Bengal, India",
     "limit": 5
   },
   "auditor": {
@@ -32,6 +33,6 @@
     "scraper_enabled": true,
     "auditor_enabled": true,
     "enricher_enabled": true,
-    "trigger_scrape": false
+    "trigger_scrape": true
   }
 }
