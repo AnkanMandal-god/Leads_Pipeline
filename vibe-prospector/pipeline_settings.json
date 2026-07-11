@@ -34,12 +34,12 @@
     "scraper_enabled": true,
     "auditor_enabled": true,
     "enricher_enabled": true,
-    "trigger_scrape": true
+    "trigger_scrape": false
   },
   "runtime": {
-    "last_scrape_at": "2026-07-11T11:02:23.195027+00:00",
-    "last_audit_at": "2026-07-10T22:48:55.589451+00:00",
-    "last_enrich_at": "2026-07-10T22:48:55.595451+00:00",
+    "last_scrape_at": "2026-07-11T19:00:09.109189+00:00",
+    "last_audit_at": "2026-07-11T18:59:57.708717+00:00",
+    "last_enrich_at": "2026-07-11T18:59:59.090661+00:00",
     "scraper_running": false
   }
 }

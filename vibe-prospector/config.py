@@ -43,11 +43,13 @@ class Settings(BaseSettings):
     DB_USER: str = os.getenv("PGUSER", "postgres")
     DB_PASSWORD: str = os.getenv("PGPASSWORD", "")
 
-    # API Keys — loaded from pipeline_settings.json, fall back to env/placeholder
-    OPENAI_API_KEY: str = _get(_keys, "OPENAI_API_KEY", os.getenv("OPENAI_API_KEY", "sk-placeholder"))
-    APOLLO_API_KEY: str = _get(_keys, "APOLLO_API_KEY", os.getenv("APOLLO_API_KEY", "apollo-placeholder"))
-    APIFY_API_TOKEN: str = _get(_keys, "APIFY_API_TOKEN", os.getenv("APIFY_API_TOKEN", ""))
-    PAGESPEED_API_KEY: str = _get(_keys, "PAGESPEED_API_KEY", os.getenv("PAGESPEED_API_KEY", ""))
+    # API Keys — loaded from pipeline_settings.json, fall back to env/placeholder.
+    # Note: an empty string in the JSON file is treated as "not set" so env vars
+    # (e.g. Replit Secrets) can still provide the value.
+    OPENAI_API_KEY: str = _keys.get("OPENAI_API_KEY") or os.getenv("OPENAI_API_KEY", "sk-placeholder")
+    APOLLO_API_KEY: str = _keys.get("APOLLO_API_KEY") or os.getenv("APOLLO_API_KEY", "apollo-placeholder")
+    APIFY_API_TOKEN: str = _keys.get("APIFY_API_TOKEN") or os.getenv("APIFY_API_TOKEN", "")
+    PAGESPEED_API_KEY: str = _keys.get("PAGESPEED_API_KEY") or os.getenv("PAGESPEED_API_KEY", "")
 
     # Scraper settings
     SCRAPER_QUERY: str = _get(_scraper, "query", "gym")
