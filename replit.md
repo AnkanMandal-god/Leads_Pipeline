@@ -4,8 +4,10 @@ An asynchronous local prospecting pipeline that scrapes Google Maps leads, audit
 
 ## Run & Operate
 
-- `Vibe Prospector Pipeline` workflow — runs `python main.py` from `vibe-prospector/`
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `Vibe Prospector Pipeline` workflow — runs `python main.py` from `vibe-prospector/`; scrapes/audits/enriches leads on a loop and writes to Postgres
+- `artifacts/api-server: API Server` workflow — runs the Express API (`pnpm --filter @workspace/api-server run dev`), reads/writes the same `leads`/`scrape_batches` tables directly with raw SQL
+- `artifacts/dashboard: web` workflow — runs the React dashboard (`pnpm --filter @workspace/dashboard run dev`) at `/dashboard/`; talks to the API server
+- All three workflows run together under the `Project` run button
 - Required env: `DATABASE_URL`, `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` (Replit-managed)
 
 ## Stack
@@ -18,7 +20,7 @@ An asynchronous local prospecting pipeline that scrapes Google Maps leads, audit
 - Google PageSpeed Insights API for performance scoring
 - Jina Reader (`r.jina.ai`) for homepage markdown extraction
 - Apollo.io for contact enrichment
-- Outscraper for Google Maps scraping
+- Apify (Google Places Scraper actor) for Google Maps scraping
 
 ## Where things live
 
@@ -66,10 +68,10 @@ Set these in Replit Secrets before running with real data:
 |---|---|
 | `OPENAI_API_KEY` | GPT-4o-mini homepage critique |
 | `APOLLO_API_KEY` | Contact email enrichment |
-| `OUTSCRAPER_API_KEY` | Google Maps scraper |
+| `APIFY_API_TOKEN` | Google Maps scraper (Apify) |
 | `PAGESPEED_API_KEY` | (Optional) Higher PageSpeed quota |
 
-Without real keys the pipeline runs with mock data and skips API calls gracefully.
+Keys can be set either as Replit Secrets (env vars) or via the dashboard's Settings page (writes to `pipeline_settings.json`). An empty string in `pipeline_settings.json` is treated as "not set" so env vars still apply. Without real keys the pipeline runs with mock data and skips API calls gracefully — this is the current state as of setup.
 
 ## Architecture decisions
 

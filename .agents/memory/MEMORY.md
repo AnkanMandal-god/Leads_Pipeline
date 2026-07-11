@@ -1,0 +1,1 @@
+- [Vibe Prospector settings fallback](vibe-prospector-settings-fallback.md) — pipeline_settings.json empty-string keys silently blocked env/secret fallback; fixed in config.py.
