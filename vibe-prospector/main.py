@@ -187,8 +187,7 @@ async def main() -> None:
     await init_db()
     await run_initial_scrape()
 
-    # Per-stage timers — track when each stage last ran (epoch seconds)
-    last_scrape_t = 0.0
+    # Per-stage timers — scraper is manual-only; auditor/enricher run on interval
     last_audit_t = 0.0
     last_enrich_t = 0.0
 
@@ -199,26 +198,19 @@ async def main() -> None:
             now = time.monotonic()
 
             triggered = fresh.TRIGGER_SCRAPE
-            scraper_due = (now - last_scrape_t) >= fresh.SCRAPER_INTERVAL_SECONDS
             auditor_due = (now - last_audit_t) >= fresh.AUDITOR_INTERVAL_SECONDS
             enricher_due = (now - last_enrich_t) >= fresh.ENRICHER_INTERVAL_SECONDS
 
             logger.debug(
-                f"Tick | scraper={'TRIGGER' if triggered else ('DUE' if scraper_due else 'wait')} "
+                f"Tick | scraper={'TRIGGER' if triggered else 'manual-only'} "
                 f"| auditor={'DUE' if auditor_due else 'wait'} "
                 f"| enricher={'DUE' if enricher_due else 'wait'}"
             )
 
-            # ── Scraper ──────────────────────────────────────────────────
-            # An explicit trigger always fires regardless of the enabled toggle.
-            if triggered or (fresh.SCRAPER_ENABLED and scraper_due):
-                if triggered:
-                    logger.info("Trigger flag detected — running scrape now.")
-                    clear_trigger_scrape()
-                else:
-                    logger.info(f"Scraper interval elapsed ({fresh.SCRAPER_INTERVAL_SECONDS}s) — running scrape.")
-
-                last_scrape_t = now
+            # ── Scraper — manual trigger only ────────────────────────────
+            if triggered:
+                logger.info("Trigger flag detected — running scrape now.")
+                clear_trigger_scrape()
                 write_runtime(scraper_running=True, last_scrape_at=_now_iso())
                 try:
                     await fetch_and_parse_maps(
@@ -235,7 +227,7 @@ async def main() -> None:
                 write_runtime(last_audit_at=_now_iso())
                 await process_audits(semaphore)
             elif not fresh.AUDITOR_ENABLED:
-                logger.debug("Auditor: disabled — skipping.")
+                logger.debug("Auditor: inactive — skipping.")
 
             # ── Enricher ─────────────────────────────────────────────────
             if fresh.ENRICHER_ENABLED and enricher_due:
@@ -243,7 +235,7 @@ async def main() -> None:
                 write_runtime(last_enrich_at=_now_iso())
                 await process_enrichments()
             elif not fresh.ENRICHER_ENABLED:
-                logger.debug("Enricher: disabled — skipping.")
+                logger.debug("Enricher: inactive — skipping.")
 
             await asyncio.sleep(fresh.POLL_INTERVAL_SECONDS)
 

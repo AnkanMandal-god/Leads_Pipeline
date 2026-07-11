@@ -3,12 +3,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Save, Loader2, Play, Square, Zap, RefreshCw, Clock, Database, Timer } from "lucide-react";
+import { Save, Loader2, Zap, RefreshCw, Globe, GlobeLock, Star, ChevronDown, ChevronRight } from "lucide-react";
 
 const API = "";
 
-// ── types ─────────────────────────────────────────────────────────────────────
+// ── Types ────────────────────────────────────────────────────────────────────
 
 type PipelineStages = {
   scraper_enabled: boolean;
@@ -20,14 +21,6 @@ type PipelineStages = {
 type Runtime = {
   scraper_running: boolean;
   last_scrape_at: string | null;
-  last_audit_at: string | null;
-  last_enrich_at: string | null;
-};
-
-type Intervals = {
-  scraper_interval_seconds: number;
-  auditor_interval_seconds: number;
-  enricher_interval_seconds: number;
 };
 
 type Batch = {
@@ -51,13 +44,24 @@ type Settings = {
   pipeline: {
     poll_interval_seconds: number;
     max_audit_concurrency: number;
-    scraper_interval_seconds: number;
     auditor_interval_seconds: number;
     enricher_interval_seconds: number;
   };
 };
 
-// ── helpers ───────────────────────────────────────────────────────────────────
+type AuditLead = {
+  id: number;
+  business_name: string;
+  website_url: string | null;
+  address: string | null;
+  mobile_speed_score: number | null;
+  desktop_speed_score: number | null;
+  ai_ux_critique: string | null;
+  pipeline_status: string;
+  rating: number | null;
+};
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -80,83 +84,24 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-function useCountdown(lastRunAt: string | null, intervalSeconds: number): number {
-  const [secondsLeft, setSecondsLeft] = useState(0);
-  useEffect(() => {
-    if (!lastRunAt) {
-      setSecondsLeft(0);
-      return;
-    }
-    const update = () => {
-      const elapsed = (Date.now() - new Date(lastRunAt).getTime()) / 1000;
-      setSecondsLeft(Math.max(0, Math.round(intervalSeconds - elapsed)));
-    };
-    update();
-    const id = setInterval(update, 1000);
-    return () => clearInterval(id);
-  }, [lastRunAt, intervalSeconds]);
-  return secondsLeft;
-}
-
-function fmtSeconds(s: number): string {
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  const rem = s % 60;
-  if (m < 60) return rem > 0 ? `${m}m ${rem}s` : `${m}m`;
-  const h = Math.floor(m / 60);
-  const rm = m % 60;
-  return rm > 0 ? `${h}h ${rm}m` : `${h}h`;
-}
-
-function NextRunBadge({
-  lastRunAt,
-  intervalSeconds,
-  enabled,
-}: {
-  lastRunAt: string | null;
-  intervalSeconds: number;
-  enabled: boolean;
-}) {
-  const s = useCountdown(lastRunAt, intervalSeconds);
-  if (!lastRunAt) return <span className="font-mono text-xs text-muted-foreground">Never run</span>;
-  if (!enabled) {
-    return (
-      <span className="font-mono text-xs text-muted-foreground">
-        Auto-run paused — last ran {new Date(lastRunAt).toLocaleTimeString()}
-      </span>
-    );
-  }
-  return (
-    <span className="font-mono text-xs text-muted-foreground flex items-center gap-1">
-      <Timer className="h-3 w-3" />
-      {s <= 0
-        ? <span className="text-primary font-bold">Due — running on next tick</span>
-        : <>Next auto-run in <span className="text-foreground font-bold">{fmtSeconds(s)}</span></>
-      }
-    </span>
-  );
-}
-
 function StageToggle({
   stage,
   enabled,
   onToggle,
   loading,
-  lastRunAt,
-  intervalSeconds,
 }: {
   stage: string;
   enabled: boolean;
   onToggle: (stage: string, enable: boolean) => void;
   loading: boolean;
-  lastRunAt: string | null;
-  intervalSeconds: number;
 }) {
   return (
     <div className="flex items-center justify-between p-4 border border-border bg-muted/30">
-      <div className="space-y-1">
+      <div className="space-y-0.5">
         <div className="font-mono font-bold text-sm uppercase tracking-wider">{stage} Stage</div>
-        <NextRunBadge lastRunAt={lastRunAt} intervalSeconds={intervalSeconds} enabled={enabled} />
+        <div className="font-mono text-xs text-muted-foreground">
+          {enabled ? "Active — processing leads automatically" : "Inactive — stage is paused"}
+        </div>
       </div>
       <Button
         onClick={() => onToggle(stage.toLowerCase(), !enabled)}
@@ -171,32 +116,107 @@ function StageToggle({
         {loading ? (
           <Loader2 className="h-3 w-3 animate-spin" />
         ) : enabled ? (
-          <><Play className="h-3 w-3 mr-1.5 fill-current" /> Running</>
+          "Active"
         ) : (
-          <><Square className="h-3 w-3 mr-1.5" /> Stopped</>
+          "Inactive"
         )}
       </Button>
     </div>
   );
 }
 
-// ── main component ────────────────────────────────────────────────────────────
+// ── Auditor Lead Row ──────────────────────────────────────────────────────────
+
+function AuditLeadRow({ lead, pending }: { lead: AuditLead; pending: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div className="border border-border bg-muted/10 font-mono text-xs">
+      <div
+        className="flex items-center gap-3 p-3 cursor-pointer hover:bg-muted/30 transition-colors"
+        onClick={() => !pending && setExpanded((x) => !x)}
+      >
+        <div className="flex-1 min-w-0">
+          <div className="font-bold text-sm truncate">{lead.business_name}</div>
+          {lead.address && <div className="text-muted-foreground truncate">{lead.address}</div>}
+          {lead.website_url && (
+            <a
+              href={lead.website_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline truncate block"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {lead.website_url}
+            </a>
+          )}
+        </div>
+        <div className="flex items-center gap-3 flex-shrink-0">
+          {pending ? (
+            <Badge variant="outline" className="rounded-none border-orange-300 text-orange-600 bg-orange-50 font-mono text-xs">
+              Pending Audit
+            </Badge>
+          ) : (
+            <>
+              {lead.mobile_speed_score != null && (
+                <div className="text-center">
+                  <div className={`text-lg font-bold tabular-nums ${
+                    lead.mobile_speed_score < 50 ? "text-red-600" : lead.mobile_speed_score < 70 ? "text-yellow-600" : "text-green-600"
+                  }`}>
+                    {lead.mobile_speed_score}
+                  </div>
+                  <div className="text-muted-foreground text-[10px] uppercase">Mobile</div>
+                </div>
+              )}
+              {lead.desktop_speed_score != null && (
+                <div className="text-center">
+                  <div className={`text-lg font-bold tabular-nums ${
+                    lead.desktop_speed_score < 50 ? "text-red-600" : lead.desktop_speed_score < 70 ? "text-yellow-600" : "text-green-600"
+                  }`}>
+                    {lead.desktop_speed_score}
+                  </div>
+                  <div className="text-muted-foreground text-[10px] uppercase">Desktop</div>
+                </div>
+              )}
+              <Badge variant="outline" className="rounded-none font-mono text-xs border-green-300 text-green-700 bg-green-50">
+                Audited
+              </Badge>
+              {lead.ai_ux_critique && (
+                expanded ? <ChevronDown className="h-3 w-3 text-muted-foreground" /> : <ChevronRight className="h-3 w-3 text-muted-foreground" />
+              )}
+            </>
+          )}
+        </div>
+      </div>
+      {expanded && lead.ai_ux_critique && (
+        <div className="px-3 pb-3 border-t border-border">
+          <div className="text-[10px] uppercase text-muted-foreground font-bold mt-2 mb-1">AI Critique</div>
+          <p className="text-xs text-foreground leading-relaxed whitespace-pre-wrap">{lead.ai_ux_critique}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Main Component ────────────────────────────────────────────────────────────
 
 export default function Pipeline() {
   const { toast } = useToast();
   const [stages, setStages] = useState<PipelineStages | null>(null);
-  const [runtime, setRuntime] = useState<Runtime>({ scraper_running: false, last_scrape_at: null, last_audit_at: null, last_enrich_at: null });
-  const [intervals, setIntervals] = useState<Intervals>({ scraper_interval_seconds: 3600, auditor_interval_seconds: 120, enricher_interval_seconds: 120 });
+  const [runtime, setRuntime] = useState<Runtime>({ scraper_running: false, last_scrape_at: null });
   const [settings, setSettings] = useState<Settings | null>(null);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [stageLoading, setStageLoading] = useState<string | null>(null);
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [triggerLoading, setTriggerLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [activeTab, setActiveTab] = useState("scraper");
 
-  // Polling ref — used to watch for scrape completion after triggering
+  // Auditor queue state
+  const [pendingAuditLeads, setPendingAuditLeads] = useState<AuditLead[]>([]);
+  const [auditedLeads, setAuditedLeads] = useState<AuditLead[]>([]);
+  const [auditorLeadsLoading, setAuditorLeadsLoading] = useState(false);
+
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const prevBatchCount = useRef<number>(0);
 
   const stopPolling = () => {
     if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
@@ -207,8 +227,7 @@ export default function Pipeline() {
     if (!res.ok) return;
     const d = await res.json();
     setStages(d.stages);
-    if (d.runtime) setRuntime(d.runtime);
-    if (d.intervals) setIntervals(d.intervals);
+    if (d.runtime) setRuntime({ scraper_running: d.runtime.scraper_running, last_scrape_at: d.runtime.last_scrape_at });
     return d;
   }, []);
 
@@ -219,6 +238,20 @@ export default function Pipeline() {
     const b = d.batches || [];
     setBatches(b);
     return b;
+  }, []);
+
+  const fetchAuditorLeads = useCallback(async () => {
+    setAuditorLeadsLoading(true);
+    try {
+      const [pendingRes, auditedRes] = await Promise.all([
+        fetch(`${API}/api/leads?status=10_Raw_Scraped`),
+        fetch(`${API}/api/leads?has_speed_score=true`),
+      ]);
+      if (pendingRes.ok) setPendingAuditLeads((await pendingRes.json()).leads || []);
+      if (auditedRes.ok) setAuditedLeads((await auditedRes.json()).leads || []);
+    } finally {
+      setAuditorLeadsLoading(false);
+    }
   }, []);
 
   const fetchAll = useCallback(async () => {
@@ -245,14 +278,10 @@ export default function Pipeline() {
     return () => stopPolling();
   }, [fetchAll]);
 
-  // Sync interval settings into the Settings object whenever pipeline status returns them
+  // Fetch auditor leads when switching to auditor tab
   useEffect(() => {
-    if (!settings) return;
-    setSettings((prev) =>
-      prev ? { ...prev, pipeline: { ...prev.pipeline, ...intervals } } : prev
-    );
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [intervals]);
+    if (activeTab === "auditor") fetchAuditorLeads();
+  }, [activeTab, fetchAuditorLeads]);
 
   const handleStageToggle = async (stage: string, enable: boolean) => {
     setStageLoading(stage);
@@ -262,7 +291,7 @@ export default function Pipeline() {
       const d = await res.json();
       setStages(d.stages);
       toast({
-        title: `${stage.charAt(0).toUpperCase() + stage.slice(1)} ${enable ? "enabled" : "disabled"}`,
+        title: `${stage.charAt(0).toUpperCase() + stage.slice(1)} ${enable ? "activated" : "deactivated"}`,
         description: "Takes effect on next pipeline tick.",
       });
     } catch {
@@ -272,21 +301,14 @@ export default function Pipeline() {
     }
   };
 
-  const handleTrigger = async () => {
+  const handleAddBatch = async () => {
     setTriggerLoading(true);
     try {
       const res = await fetch(`${API}/api/pipeline/scraper/trigger`, { method: "POST" });
       if (!res.ok) throw new Error();
       setStages((prev) => prev ? { ...prev, trigger_scrape: true } : prev);
-      toast({ title: "Scrape triggered", description: "Pipeline will pick it up within 10 seconds." });
+      toast({ title: "Batch queued", description: "Pipeline will start scraping within 10 seconds." });
 
-      // Poll every 3 s. We go through three phases:
-      //   1. Waiting  — trigger_scrape still true (pipeline hasn't picked it up yet)
-      //   2. Running  — scraper_running is true (Apify is live)
-      //   3. Done     — scraper_running just went false → complete
-      // We exit as soon as scraper_running returns to false after having been true,
-      // OR if trigger_scrape is consumed and scraper_running was never seen true within
-      // 30 s (pipeline picked it up and ran too fast to catch the flag).
       stopPolling();
       let sawRunning = false;
       let ticksSinceConsumed = 0;
@@ -298,41 +320,31 @@ export default function Pipeline() {
         const scraperRunning = statusData?.runtime?.scraper_running ?? false;
         const triggerConsumed = !(statusData?.stages?.trigger_scrape ?? true);
 
-        if (scraperRunning) {
-          sawRunning = true;
-          return; // still going — keep waiting
-        }
+        if (scraperRunning) { sawRunning = true; return; }
 
         if (sawRunning) {
-          // scraper_running just dropped to false — run is done
           stopPolling();
           setTriggerLoading(false);
-          toast({ title: "Scrape complete", description: `${currentBatches[0]?.lead_count ?? 0} new leads ingested.` });
+          toast({ title: "Batch complete", description: `${currentBatches[0]?.lead_count ?? 0} new leads ingested.` });
           return;
         }
 
         if (triggerConsumed) {
-          // Trigger was consumed but we never saw scraper_running=true.
-          // Give it up to 10 more ticks (30 s) in case the run was very fast.
           ticksSinceConsumed++;
           if (ticksSinceConsumed >= 10) {
             stopPolling();
             setTriggerLoading(false);
-            toast({ title: "Scrape complete", description: `${currentBatches[0]?.lead_count ?? 0} new leads ingested.` });
+            toast({ title: "Batch complete", description: `${currentBatches[0]?.lead_count ?? 0} new leads ingested.` });
           }
         }
       }, 3000);
 
-      // Hard safety timeout — 6 minutes
       setTimeout(() => {
-        if (pollRef.current) {
-          stopPolling();
-          setTriggerLoading(false);
-        }
+        if (pollRef.current) { stopPolling(); setTriggerLoading(false); }
       }, 6 * 60 * 1000);
 
     } catch {
-      toast({ title: "Error", description: "Failed to trigger scrape.", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to queue batch.", variant: "destructive" });
       setTriggerLoading(false);
     }
   };
@@ -353,7 +365,6 @@ export default function Pipeline() {
       if (!res.ok) throw new Error();
       const d = await res.json();
       setSettings(d.settings);
-      // Re-fetch status so intervals update
       await fetchStatus();
       toast({ title: "Settings saved", description: "Changes take effect on the next pipeline tick." });
     } catch {
@@ -375,7 +386,7 @@ export default function Pipeline() {
     ? "Running Apify…"
     : triggerLoading
     ? "Waiting for pipeline…"
-    : "Run Scrape Now";
+    : "Add Batch";
 
   return (
     <div className="p-8 max-w-4xl mx-auto w-full space-y-6 pb-28">
@@ -383,7 +394,7 @@ export default function Pipeline() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight font-mono uppercase">Pipeline Control</h1>
           <p className="text-muted-foreground mt-1 font-mono text-sm">
-            Each stage runs on its own schedule. Adjust intervals independently.
+            Manage scraping, auditing, and enrichment stages.
           </p>
         </div>
         <button
@@ -396,7 +407,7 @@ export default function Pipeline() {
         </button>
       </div>
 
-      <Tabs defaultValue="scraper">
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="rounded-none border border-border bg-transparent h-auto p-0 gap-0">
           {["Scraper", "Auditor", "Enricher"].map((tab) => (
             <TabsTrigger
@@ -423,16 +434,14 @@ export default function Pipeline() {
             enabled={stages.scraper_enabled}
             onToggle={handleStageToggle}
             loading={stageLoading === "scraper"}
-            lastRunAt={runtime.last_scrape_at}
-            intervalSeconds={settings.pipeline.scraper_interval_seconds}
           />
 
-          <Section title="Run Now">
+          <Section title="Add Batch">
             <p className="text-xs font-mono text-muted-foreground">
-              Immediately trigger a scrape using the settings below. The pipeline picks it up within 10 seconds.
+              Pull one batch of results from Google Maps using the settings below and add them to the leads database.
             </p>
             <Button
-              onClick={handleTrigger}
+              onClick={handleAddBatch}
               disabled={triggerLoading || runtime.scraper_running}
               variant="outline"
               className="rounded-none font-mono uppercase tracking-wider text-xs border-primary text-primary hover:bg-primary hover:text-primary-foreground"
@@ -444,9 +453,14 @@ export default function Pipeline() {
               )}
               {scrapeButtonLabel}
             </Button>
+            {runtime.last_scrape_at && (
+              <p className="text-xs font-mono text-muted-foreground">
+                Last batch: {new Date(runtime.last_scrape_at).toLocaleString()}
+              </p>
+            )}
           </Section>
 
-          <Section title="Scraper Settings">
+          <Section title="Search Parameters">
             <div className="grid grid-cols-2 gap-4">
               <Field label="Search Query" hint="Business type to search for.">
                 <Input
@@ -461,36 +475,25 @@ export default function Pipeline() {
                   value={settings.scraper.location}
                   onChange={(e) => setSettingField("scraper", "location", e.target.value)}
                   className="rounded-none font-mono text-sm"
-                  placeholder="e.g. New York, NY"
+                  placeholder="e.g. Kharagpur, India"
                 />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Results per scrape" hint="Max businesses per Maps session.">
-                <Input
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={settings.scraper.limit}
-                  onChange={(e) => setSettingField("scraper", "limit", parseInt(e.target.value) || 20)}
-                  className="rounded-none font-mono text-sm"
-                />
-              </Field>
-              <Field label="Auto-run interval (seconds)" hint="How often the scraper runs automatically. 3600 = 1 hour.">
-                <Input
-                  type="number"
-                  min={60}
-                  value={settings.pipeline.scraper_interval_seconds}
-                  onChange={(e) => setSettingField("pipeline", "scraper_interval_seconds", parseInt(e.target.value) || 3600)}
-                  className="rounded-none font-mono text-sm"
-                />
-              </Field>
-            </div>
+            <Field label="Results per batch" hint="Max businesses per Apify run (up to 500).">
+              <Input
+                type="number"
+                min={1}
+                max={500}
+                value={settings.scraper.limit}
+                onChange={(e) => setSettingField("scraper", "limit", parseInt(e.target.value) || 20)}
+                className="rounded-none font-mono text-sm w-40"
+              />
+            </Field>
           </Section>
 
           <Section title="Scrape Batches">
             {batches.length === 0 ? (
-              <p className="text-xs font-mono text-muted-foreground">No batches yet. Run a scrape to begin.</p>
+              <p className="text-xs font-mono text-muted-foreground">No batches yet. Add a batch to begin.</p>
             ) : (
               <div className="space-y-1">
                 {batches.map((b) => (
@@ -504,13 +507,8 @@ export default function Pipeline() {
                       <span className="text-muted-foreground">in {b.location}</span>
                     </div>
                     <div className="flex items-center gap-4 text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <Database className="h-3 w-3" /> {b.lead_count} leads
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" />{" "}
-                        {new Date(b.scraped_at).toLocaleDateString()}
-                      </span>
+                      <span>{b.lead_count} leads</span>
+                      <span>{new Date(b.scraped_at).toLocaleDateString()}</span>
                     </div>
                   </div>
                 ))}
@@ -526,32 +524,68 @@ export default function Pipeline() {
             enabled={stages.auditor_enabled}
             onToggle={handleStageToggle}
             loading={stageLoading === "auditor"}
-            lastRunAt={runtime.last_audit_at}
-            intervalSeconds={settings.pipeline.auditor_interval_seconds}
           />
 
-          <Section title="Run Schedule">
-            <Field label="Auto-run interval (seconds)" hint="How often pending leads are audited. 120 = every 2 min.">
-              <Input
-                type="number"
-                min={10}
-                value={settings.pipeline.auditor_interval_seconds}
-                onChange={(e) => setSettingField("pipeline", "auditor_interval_seconds", parseInt(e.target.value) || 120)}
-                className="rounded-none font-mono text-sm w-40"
-              />
-            </Field>
+          <Section title="Audit Queue">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-mono text-muted-foreground">
+                Leads with websites waiting to be audited. When Auditor is Active, these are processed automatically.
+              </p>
+              <button
+                onClick={fetchAuditorLeads}
+                disabled={auditorLeadsLoading}
+                className="text-xs font-mono text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+              >
+                <RefreshCw className={`h-3 w-3 ${auditorLeadsLoading ? "animate-spin" : ""}`} />
+                Refresh
+              </button>
+            </div>
+            {auditorLeadsLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-5 w-5 animate-spin text-primary" />
+              </div>
+            ) : pendingAuditLeads.length === 0 ? (
+              <div className="text-xs font-mono text-muted-foreground py-4 text-center">
+                No leads pending audit — queue is clear.
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {pendingAuditLeads.map((lead) => (
+                  <AuditLeadRow key={lead.id} lead={lead} pending={true} />
+                ))}
+              </div>
+            )}
           </Section>
 
-          <Section title="Speed Thresholds">
+          <Section title="Audited Records">
+            <p className="text-xs font-mono text-muted-foreground mb-2">
+              Leads that have been evaluated. Click a row to expand the AI critique.
+            </p>
+            {auditorLeadsLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-5 w-5 animate-spin text-primary" />
+              </div>
+            ) : auditedLeads.length === 0 ? (
+              <div className="text-xs font-mono text-muted-foreground py-4 text-center">
+                No audited records yet.
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {auditedLeads.map((lead) => (
+                  <AuditLeadRow key={lead.id} lead={lead} pending={false} />
+                ))}
+              </div>
+            )}
+          </Section>
+
+          <Section title="Audit Settings">
             <p className="text-xs font-mono text-muted-foreground">
-              Mobile score &lt; Pass → sent to Enricher. Score ≥ Discard or between thresholds → Manual Review.
+              Mobile score below Pass threshold → sent to Enricher. Above Discard threshold → Manual Review.
             </p>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Pass Threshold" hint="Score below this passes (default 50).">
                 <Input
-                  type="number"
-                  min={0}
-                  max={100}
+                  type="number" min={0} max={100}
                   value={settings.auditor.mobile_pass_threshold}
                   onChange={(e) => setSettingField("auditor", "mobile_pass_threshold", parseInt(e.target.value) || 50)}
                   className="rounded-none font-mono text-sm"
@@ -559,18 +593,13 @@ export default function Pipeline() {
               </Field>
               <Field label="Discard Threshold" hint="Score at or above this → Manual Review (default 60).">
                 <Input
-                  type="number"
-                  min={0}
-                  max={100}
+                  type="number" min={0} max={100}
                   value={settings.auditor.mobile_discard_threshold}
                   onChange={(e) => setSettingField("auditor", "mobile_discard_threshold", parseInt(e.target.value) || 60)}
                   className="rounded-none font-mono text-sm"
                 />
               </Field>
             </div>
-          </Section>
-
-          <Section title="AI Critique">
             <div className="grid grid-cols-2 gap-4">
               <Field label="OpenAI Model">
                 <Input
@@ -582,40 +611,21 @@ export default function Pipeline() {
               </Field>
               <Field label="Max Tokens">
                 <Input
-                  type="number"
-                  min={50}
-                  max={2000}
+                  type="number" min={50} max={2000}
                   value={settings.auditor.openai_max_tokens}
                   onChange={(e) => setSettingField("auditor", "openai_max_tokens", parseInt(e.target.value) || 300)}
                   className="rounded-none font-mono text-sm"
                 />
               </Field>
             </div>
-          </Section>
-
-          <Section title="Loop Settings">
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Base tick (seconds)" hint="How fast the pipeline checks for work. Keep at 10.">
-                <Input
-                  type="number"
-                  min={5}
-                  max={3600}
-                  value={settings.pipeline.poll_interval_seconds}
-                  onChange={(e) => setSettingField("pipeline", "poll_interval_seconds", parseInt(e.target.value) || 10)}
-                  className="rounded-none font-mono text-sm"
-                />
-              </Field>
-              <Field label="Max Concurrency" hint="Parallel audits per run.">
-                <Input
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={settings.pipeline.max_audit_concurrency}
-                  onChange={(e) => setSettingField("pipeline", "max_audit_concurrency", parseInt(e.target.value) || 5)}
-                  className="rounded-none font-mono text-sm"
-                />
-              </Field>
-            </div>
+            <Field label="Max Concurrent Audits" hint="How many leads are audited in parallel.">
+              <Input
+                type="number" min={1} max={20}
+                value={settings.pipeline.max_audit_concurrency}
+                onChange={(e) => setSettingField("pipeline", "max_audit_concurrency", parseInt(e.target.value) || 5)}
+                className="rounded-none font-mono text-sm w-40"
+              />
+            </Field>
           </Section>
         </TabsContent>
 
@@ -626,21 +636,7 @@ export default function Pipeline() {
             enabled={stages.enricher_enabled}
             onToggle={handleStageToggle}
             loading={stageLoading === "enricher"}
-            lastRunAt={runtime.last_enrich_at}
-            intervalSeconds={settings.pipeline.enricher_interval_seconds}
           />
-
-          <Section title="Run Schedule">
-            <Field label="Auto-run interval (seconds)" hint="How often pending leads are enriched. 120 = every 2 min.">
-              <Input
-                type="number"
-                min={10}
-                value={settings.pipeline.enricher_interval_seconds}
-                onChange={(e) => setSettingField("pipeline", "enricher_interval_seconds", parseInt(e.target.value) || 120)}
-                className="rounded-none font-mono text-sm w-40"
-              />
-            </Field>
-          </Section>
 
           <Section title="Apollo.io Target Titles">
             <p className="text-xs font-mono text-muted-foreground">
@@ -651,11 +647,8 @@ export default function Pipeline() {
                 className="w-full rounded-none font-mono text-sm border border-input bg-background px-3 py-2 min-h-[120px] focus:outline-none focus:ring-1 focus:ring-primary resize-y"
                 value={(settings.enricher.target_titles || []).join("\n")}
                 onChange={(e) =>
-                  setSettingField(
-                    "enricher",
-                    "target_titles",
-                    e.target.value.split("\n").map((s) => s.trim()).filter(Boolean),
-                  )
+                  setSettingField("enricher", "target_titles",
+                    e.target.value.split("\n").map((s) => s.trim()).filter(Boolean))
                 }
                 placeholder={"Owner\nFounder\nCEO\nDirector"}
               />
@@ -667,7 +660,7 @@ export default function Pipeline() {
       {/* Sticky save bar */}
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-background border-t border-border flex justify-between items-center z-10 lg:pl-[256px]">
         <p className="text-xs font-mono text-muted-foreground hidden md:block">
-          Settings save to <code className="bg-muted px-1">pipeline_settings.json</code> — picked up on next tick.
+          Settings are saved to <code className="bg-muted px-1">pipeline_settings.json</code> — picked up on next tick.
         </p>
         <Button
           onClick={handleSaveSettings}

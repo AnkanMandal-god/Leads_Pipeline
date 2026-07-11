@@ -31,4 +31,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
 
+// Root redirect → dashboard
+app.get("/", (_req, res) => res.redirect(301, "/dashboard/"));
+
 export default app;

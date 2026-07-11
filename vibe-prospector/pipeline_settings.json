@@ -27,20 +27,19 @@
   "pipeline": {
     "poll_interval_seconds": 10,
     "max_audit_concurrency": 5,
-    "scraper_interval_seconds": 60,
     "auditor_interval_seconds": 120,
     "enricher_interval_seconds": 120
   },
   "stages": {
-    "scraper_enabled": false,
-    "auditor_enabled": true,
-    "enricher_enabled": true,
+    "scraper_enabled": true,
+    "auditor_enabled": false,
+    "enricher_enabled": false,
     "trigger_scrape": false
   },
   "runtime": {
-    "last_scrape_at": "2026-07-10T22:11:03.058488+00:00",
-    "last_audit_at": "2026-07-10T22:20:53.969523+00:00",
-    "last_enrich_at": "2026-07-10T22:20:53.973570+00:00",
-    "scraper_running": true
+    "last_scrape_at": "2026-07-11T11:02:23.195027+00:00",
+    "last_audit_at": "2026-07-10T22:48:55.589451+00:00",
+    "last_enrich_at": "2026-07-10T22:48:55.595451+00:00",
+    "scraper_running": false
   }
 }

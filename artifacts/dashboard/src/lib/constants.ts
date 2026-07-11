@@ -6,6 +6,13 @@ export const PIPELINE_STATUSES = [
   { id: "99_Manual_Review", label: "Manual Review", color: "bg-yellow-100 text-yellow-700 border-yellow-300" },
 ];
 
+// Only the stages shown prominently in the dashboard UI (excludes intermediate pipeline stages)
+export const DISPLAY_PIPELINE_STATUSES = [
+  { id: "30_Ready_for_Outreach", label: "Ready for Outreach", color: "bg-primary/10 text-primary border-primary/30" },
+  { id: "00_Discarded", label: "Discarded", color: "bg-red-100 text-red-700 border-red-300" },
+  { id: "99_Manual_Review", label: "Manual Review", color: "bg-yellow-100 text-yellow-700 border-yellow-300" },
+];
+
 export function getStatusColor(statusId: string) {
   const status = PIPELINE_STATUSES.find((s) => s.id === statusId);
   return status?.color || "bg-gray-100 text-gray-700 border-gray-300";

@@ -90,6 +90,7 @@ router.get("/leads", async (req: Request, res: Response) => {
     const batch_id = req.query["batch_id"] as string | undefined;
     const business_category = req.query["business_category"] as string | undefined;
     const outreach_status = req.query["outreach_status"] as string | undefined;
+    const has_speed_score = req.query["has_speed_score"] as string | undefined;
 
     const conditions: string[] = [];
     const params: unknown[] = [];
@@ -125,8 +126,11 @@ router.get("/leads", async (req: Request, res: Response) => {
       params.push(`%${business_category.trim()}%`);
     }
     if (outreach_status && VALID_OUTREACH_STATUSES.includes(outreach_status)) {
-      conditions.push(`outreach_status = $${idx++}`);
+      conditions.push(`outreach_status = ${idx++}`);
       params.push(outreach_status);
+    }
+    if (has_speed_score === "true") {
+      conditions.push(`(mobile_speed_score IS NOT NULL OR desktop_speed_score IS NOT NULL)`);
     }
 
     const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
